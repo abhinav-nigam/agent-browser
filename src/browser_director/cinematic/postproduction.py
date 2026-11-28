@@ -659,13 +659,6 @@ class PostProductionMixin:
         if not 0 <= music_volume <= 1:
             return {"success": False, "message": "music_volume must be between 0 and 1"}
 
-        ffmpeg_path = shutil.which("ffmpeg")
-        if not ffmpeg_path:
-            return {
-                "success": False,
-                "message": "ffmpeg is not installed. Install ffmpeg, or run the command in data.command yourself.",
-            }
-
         try:
             video_path = validate_path(video)
             output_path = validate_path(output)
@@ -680,6 +673,13 @@ class PostProductionMixin:
             return {"success": False, "message": f"Voiceover file not found: {voiceover}"}
         if music_path is not None and not music_path.exists():
             return {"success": False, "message": f"Music file not found: {music}"}
+
+        ffmpeg_path = shutil.which("ffmpeg")
+        if not ffmpeg_path:
+            return {
+                "success": False,
+                "message": "ffmpeg is not installed. Install ffmpeg, then call render_demo again.",
+            }
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
