@@ -6,8 +6,10 @@ name: Publish to MCP Registry
 on:
   workflow_dispatch:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    paths:
+      - .github/workflows/publish-mcp.yml
+      - server.json
 
 jobs:
   publish:
