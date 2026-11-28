@@ -16,6 +16,6 @@ python examples/recipes/screenshot_page.py
 python examples/recipes/record_narrated_demo.py --out docs/demo
 ```
 
-`record_narrated_demo.py` needs `ffmpeg` and `ffprobe`. The OpenAI voice also needs `pip install 'browser-director[video]'` because `get_audio_duration` uses mutagen, plus `OPENAI_API_KEY` in the environment. If that key is unset, the script says so and uses espeak-ng. The committed mp4 was made with OpenAI tts-1-hd, voice `nova`. The gif is a 13.6 second highlight of that take.
+`record_narrated_demo.py` needs `ffmpeg` and `ffprobe`. The OpenAI voice also needs `pip install 'browser-director[video]'` because the script calls the Python method `get_audio_duration` (MCP clients use `media_duration`), plus `OPENAI_API_KEY` in the environment. If that key is unset, the script says so and uses espeak-ng. The committed mp4 was made with OpenAI tts-1-hd, voice `nova`. The gif is a 13.6 second highlight of that take.
 
 Older, longer walkthroughs are still in this folder: `basic_test.py`, `cinematic_demo.py`, and `cinematic_full_demo.py`.

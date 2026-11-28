@@ -1,5 +1,7 @@
 # browser-director 0.3.0
 
+This draft describes the 0.3.0 release. In 0.4 the MCP names changed: `camera_zoom` is `camera` with `action=zoom`, and `get_audio_duration` is `media_duration`. The default list is 35 tools.
+
 I shipped browser-director 0.3.0 to PyPI. It is the rename of the project that used to be installed as ai-agent-browser. The GitHub repository is abhinav-nigam/browser-director.
 
 The server lets an agent operate a site: open a URL, click, type, and read the page. The same server can direct a narrated demo. `spotlight` marks an element, `camera_zoom` moves in, a virtual cursor follows the action, and `render_demo` muxes the recording with a voiceover. The clip on the README is the English Wikipedia article for the Model Context Protocol. The agent types the search, puts a ring spotlight on the opening paragraph, zooms in, then puts a focus spotlight on an infobox row. The voice is OpenAI tts-1-hd, voice nova, from `generate_voiceover`. The mp4 is 50 seconds at 1280×720. The gif is a 13.6 second highlight, not the whole take. `get_audio_duration` needs mutagen, which is in `pip install 'browser-director[video]'`. The recipe falls back to espeak-ng when `OPENAI_API_KEY` is unset. The published clip did not use that fallback.

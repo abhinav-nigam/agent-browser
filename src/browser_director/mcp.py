@@ -32,7 +32,6 @@ from playwright.async_api import (
 
 from .cinematic import CinematicMixin
 from .legacy import warn_if_legacy_command
-from .registry import EFFECT, READ, READ_NET, WRITE, WRITE_NET, register
 from .results import ToolResult
 from .utils import sanitize_filename, validate_path, resize_screenshot_if_needed
 from .version import __version__
@@ -198,84 +197,11 @@ class BrowserServer(CinematicMixin):
         self.headless = headless
 
     def _register_tools(self) -> None:
-        """
-        Register tool methods with the MCP server.
-        """
+        """Register the 0.4 tool list. Legacy names are opt-in."""
 
-        reg = self.server
+        from .surface import register_canonical_tools
 
-        # Navigation
-        register(reg, self.goto, annotations=WRITE_NET)
-        register(reg, self.back, annotations=WRITE_NET)
-        register(reg, self.forward, annotations=WRITE_NET)
-        register(reg, self.reload, annotations=WRITE_NET)
-        register(reg, self.get_url, annotations=READ)
-
-        # Interactions
-        register(reg, self.click, annotations=WRITE)
-        register(reg, self.click_nth, annotations=WRITE)
-        register(reg, self.fill, annotations=WRITE)
-        register(reg, self.type_text, name="type", annotations=WRITE)
-        register(reg, self.select, annotations=WRITE)
-        register(reg, self.hover, annotations=WRITE)
-        register(reg, self.focus, annotations=WRITE)
-        register(reg, self.press, annotations=WRITE)
-        register(reg, self.upload, annotations=WRITE)
-
-        # Waiting
-        register(reg, self.wait, annotations=READ)
-        register(reg, self.wait_for, annotations=READ)
-        register(reg, self.wait_for_text, annotations=READ)
-        register(reg, self.wait_for_url, annotations=READ)
-        register(reg, self.wait_for_load_state, annotations=READ)
-
-        # Data extraction. screenshot writes a file; evaluate runs arbitrary JS.
-        register(reg, self.screenshot, annotations=EFFECT)
-        register(reg, self.text, annotations=READ)
-        register(reg, self.value, annotations=READ)
-        register(reg, self.attr, annotations=READ)
-        register(reg, self.count, annotations=READ)
-        register(reg, self.evaluate, annotations=WRITE_NET)
-
-        # Assertions
-        register(reg, self.assert_visible, annotations=READ)
-        register(reg, self.assert_text, annotations=READ)
-        register(reg, self.assert_url, annotations=READ)
-
-        # Page state
-        register(reg, self.scroll, annotations=WRITE)
-        register(reg, self.viewport, annotations=WRITE)
-        register(reg, self.cookies, annotations=READ)
-        register(reg, self.storage, annotations=READ)
-        register(reg, self.clear, annotations=WRITE)
-
-        # Debugging
-        register(reg, self.console, annotations=READ)
-        register(reg, self.network, annotations=READ)
-        register(reg, self.dialog, annotations=WRITE)
-
-        # Agent utilities (call get_agent_guide first for full documentation)
-        register(reg, self.get_agent_guide, annotations=READ)
-        register(reg, self.browser_status, annotations=READ)
-        register(reg, self.check_local_port, annotations=READ_NET)
-        register(reg, self.page_state, annotations=READ)
-        register(reg, self.find_elements, annotations=READ)
-        register(reg, self.suggest_next_actions, annotations=READ)
-        register(reg, self.validate_selector, annotations=READ)
-
-        # Perception tools (for reading page content)
-        register(reg, self.get_page_markdown, annotations=READ)
-        register(reg, self.get_accessibility_tree, annotations=READ)
-        register(reg, self.find_relative, annotations=READ)
-
-        # Advanced tools
-        register(reg, self.wait_for_change, annotations=READ)
-        register(reg, self.highlight, annotations=EFFECT)
-        register(reg, self.mock_network, annotations=WRITE)
-        register(reg, self.clear_mocks, annotations=EFFECT)
-
-        # Cinematic Engine tools (from CinematicMixin)
-        self._register_cinematic_tools(self.server)
+        register_canonical_tools(self)
 
     async def start(self, headless: bool = True) -> None:
         """
@@ -1180,11 +1106,11 @@ class BrowserServer(CinematicMixin):
 ## First Steps (Start Here!)
 
 At the start of any browser automation session:
-1. get_agent_guide()      # You're reading this - understand the tools
-2. browser_status()       # Check capabilities, permissions, viewport
-3. check_local_port(5000) # If testing local app, verify it's running
-4. goto("http://...")     # Navigate to target
-5. page_state()           # Get interactive elements with selectors""",
+1. get_agent_guide()                 # You're reading this - understand the tools
+2. browser_status()                  # Check capabilities, permissions, viewport
+3. browser_status(port=5000)         # If testing a local app, verify it is running
+4. navigate(action="goto", url="http://...")
+5. page(format="state")              # URL plus interactive elements""",
 
             "selectors": """## Selector Reference
 
@@ -1201,31 +1127,30 @@ All selectors use **Playwright's selector engine** - NOT standard document.query
 | Nth match | selector >> nth=N | .item >> nth=0 (first) |
 | Chained | parent >> child | #form >> button |
 
-**Important:** :has-text() works in click/fill/wait_for - NOT in evaluate (raw JS).""",
+**Important:** :has-text() works in click/fill/wait - NOT in evaluate (raw JS).""",
 
-            "tools": """## Tool Categories
+            "tools": """## Tool Categories (0.4, 35 tools)
 
-### Navigation: goto, back, forward, reload, get_url
-### Interactions: click, click_nth, fill, type, select, hover, focus, press
-### Waiting: wait, wait_for, wait_for_text, wait_for_url, wait_for_load_state, wait_for_change
-### Data: screenshot, text, value, attr, count, evaluate
-### Assertions: assert_visible, assert_text, assert_url (return PASS/FAIL, never throw)
-### Page State: scroll, viewport, cookies, storage, clear
-### Debugging: console, network, dialog, highlight
-### Agent Utils: get_agent_guide, browser_status, check_local_port, page_state, find_elements
-### Perception: get_page_markdown, get_accessibility_tree, find_relative (for READING content)
-### Testing: mock_network, clear_mocks (for mocking API calls)
+### Navigation: navigate(action=goto|back|forward|reload, url?)
+### Interactions: click(selector, index?), fill(selector, text), type(selector, text, human?), select, hover, focus, press, upload
+### Waiting: wait(until=time|selector|text|url|load_state|change)
+### Data: screenshot, read(selector, part=text|value|attribute, name?), evaluate
+### Assertions: assert(kind=visible|text|url) (PASS/FAIL, never throw)
+### Page: scroll(direction, smooth?), viewport, inspect(part=cookies|storage|console|network), clear_storage, dialog
+### Agent: get_agent_guide, browser_status(port?), page(format=state|markdown|accessibility), find(mode=matches|count|validate|relative), suggest_next_actions
+### Demo: spotlight, mock, generate_voiceover, media_duration, recording, annotate, camera, render_demo, check_environment, stock_music, presentation
 
 **All interaction tools auto-wait** for elements to be visible and actionable.
-You do NOT need wait_for before click or fill.""",
+You do NOT need wait until=selector before click or fill.
+Old names such as goto and wait_for are registered only when BROWSER_DIRECTOR_LEGACY_TOOLS=1.""",
 
             "patterns": """## Common Patterns
 
 ### Fill form and submit:
-fill("#email", "user@example.com")
-fill("#password", "secret123")
+fill("#email", text="user@example.com")
+fill("#password", text="secret123")
 click("button[type='submit']")
-wait_for_url("/dashboard")
+wait(until="url", pattern="/dashboard")
 
 ### Click by visible text:
 click("text=Sign In")
@@ -1233,35 +1158,35 @@ click("button:has-text('Submit')")
 
 ### Wait for dynamic content:
 click("#load-more")
-wait_for_text("Results loaded")
+wait(until="text", text="Results loaded")
 
-### Read page content (KEY for perception):
-get_page_markdown("#results")  # Extract content as markdown
-find_relative("text=Total:", "right", "span")  # Find value next to label
-get_accessibility_tree()  # Understand component structure
+### Read page content:
+page(format="markdown", selector="#results")
+find(mode="relative", anchor="text=Total:", direction="right", target="span")
+page(format="accessibility")
 
 ### Wait for SPA updates:
 click("#calculate")
-wait_for_change("#results")  # Wait for content to mutate
-get_page_markdown("#results")  # Read updated content
+wait(until="change", selector="#results")
+page(format="markdown", selector="#results")
 
 ### Debug selectors:
-highlight("#submit-btn")  # Visual border for verification
+spotlight(selector="#submit-btn", style="outline")
 screenshot("debug")
-find_elements("button")  # See all matching elements""",
+find(mode="matches", selector="button")""",
 
             "errors": """## Error Handling
 
 | Error Pattern | Cause | Solution |
 |---------------|-------|----------|
-| "Timeout exceeded" | Element not found | Use wait_for, check selector |
-| "strict mode violation" | Multiple matches | Use click_nth or more specific selector |
+| "Timeout exceeded" | Element not found | Use wait until=selector, check selector |
+| "strict mode violation" | Multiple matches | Use click with index, or a more specific selector |
 | "Private IP blocked" | Accessing localhost | Need --allow-private flag |
 | "element not visible" | Hidden/off-screen | Scroll or check display state |
 
 ## Security Notes
-- page_state() and find_elements() mask sensitive fields (password, token, key, ssn, cvv, pin)
-- check_local_port() only allows localhost/127.0.0.1/::1 (SSRF protection)
+- page and find mask sensitive fields (password, token, key, ssn, cvv, pin)
+- browser_status(port=...) only probes localhost/127.0.0.1/::1
 - Private IPs blocked by default (use --allow-private for local testing)""",
 
             "safety": """## Tool Safety & Side Effects
@@ -1269,37 +1194,27 @@ find_elements("button")  # See all matching elements""",
 Use this to decide how aggressive to be with self-correction loops.
 
 ### SAFE (Read-only, Idempotent) - Can retry freely:
-- get_agent_guide, browser_status, check_local_port
-- page_state, find_elements, validate_selector, suggest_next_actions
-- get_page_markdown, get_accessibility_tree, find_relative
-- text, value, attr, count, get_url, evaluate (when only reading values)
-- screenshot, console, network, cookies, storage
-- assert_visible, assert_text, assert_url
-- wait, wait_for, wait_for_text, wait_for_url, wait_for_load_state, wait_for_change
+- get_agent_guide, browser_status, suggest_next_actions
+- page, find, read, screenshot, inspect, assert, wait
+- evaluate only when it reads values
 
 ### MUTATING (Changes page state) - Retry with caution:
-- click, click_nth, fill, type, select, press, upload
-- hover, focus, scroll, viewport
-- dialog (accepts/dismisses alerts)
-- goto, back, forward, reload
-- clear (clears storage)
-- highlight (temporary visual change)
-- evaluate (when modifying DOM - use caution)
+- click, fill, type, select, press, upload, hover, focus, scroll, viewport
+- dialog, navigate, clear_storage, spotlight
+- evaluate when it changes the DOM
 
 ### EXTERNAL EFFECTS (May cost money/send data) - Confirm before retrying:
 - click on buy/submit/send buttons
 - fill in payment forms
-- Any action after filling sensitive forms
 
 ### NETWORK MODIFICATION:
-- mock_network (sets up interception - reversible with clear_mocks)
-- clear_mocks (removes all mocks)
+- mock action=set, reversed with mock action=clear
 
 ### Best Practices:
-1. Use validate_selector() before click() to avoid blind failures
-2. Use assert_* tools (return PASS/FAIL) instead of exceptions
-3. Use page_state() to understand available elements before interacting
-4. For SPAs, use wait_for_change() after clicking to detect updates"""
+1. Use find mode=validate before click to avoid blind failures
+2. Use assert (PASS/FAIL) instead of exceptions
+3. Use page format=state before interacting
+4. For SPAs, use wait until=change after clicking"""
         }
 
         if section and section.lower() in guide_sections:
@@ -1824,9 +1739,9 @@ Use this to decide how aggressive to be with self-correction loops.
 
             if "Timeout" in error_msg:
                 hints.append("Element may not exist or may be hidden")
-                hints.append("Try wait_for(selector) first or check selector syntax")
+                hints.append("Try wait until=selector first, or check the selector syntax")
             if "strict mode violation" in error_msg.lower():
-                hints.append("Multiple elements match. Use click_nth or more specific selector")
+                hints.append("Multiple elements match. Use click with index, or a more specific selector")
 
             result: ToolResult = {"success": False, "message": error_msg}
             if hints:
@@ -1895,7 +1810,7 @@ Use this to decide how aggressive to be with self-correction loops.
                 # Check for loading state
                 if analysis.get("hasLoadingIndicator"):
                     suggestions.append({
-                        "action": "wait_for_change or wait_for_text",
+                        "action": "wait until=change or until=text",
                         "reason": "Page appears to be loading - wait for content to stabilize",
                         "priority": "high",
                     })
@@ -1903,12 +1818,12 @@ Use this to decide how aggressive to be with self-correction loops.
                 # Check for error messages
                 if analysis.get("hasErrorMessage"):
                     suggestions.append({
-                        "action": "get_page_markdown or screenshot",
+                        "action": "page format=markdown or screenshot",
                         "reason": "Error message detected - read the error content",
                         "priority": "high",
                     })
                     suggestions.append({
-                        "action": "console()",
+                        "action": "inspect part=console",
                         "reason": "Check console for JavaScript errors",
                         "priority": "medium",
                     })
@@ -1916,7 +1831,7 @@ Use this to decide how aggressive to be with self-correction loops.
                 # Check for modal/dialog
                 if analysis.get("hasModal"):
                     suggestions.append({
-                        "action": "page_state() then interact with modal",
+                        "action": "page format=state, then interact with the modal",
                         "reason": "Modal dialog is open - interact with it first",
                         "priority": "high",
                     })
@@ -1924,7 +1839,7 @@ Use this to decide how aggressive to be with self-correction loops.
                 # Check for forms
                 if analysis.get("hasForm") and analysis.get("formInputs", 0) > 0:
                     suggestions.append({
-                        "action": "page_state() to see form fields",
+                        "action": "page format=state to see form fields",
                         "reason": f"Form with {analysis['formInputs']} input(s) detected",
                         "priority": "medium",
                     })
@@ -1945,7 +1860,7 @@ Use this to decide how aggressive to be with self-correction loops.
                 # Check for tables (data extraction)
                 if analysis.get("hasTable"):
                     suggestions.append({
-                        "action": "get_page_markdown",
+                        "action": "page format=markdown",
                         "reason": "Table detected - extract structured data",
                         "priority": "medium",
                     })
@@ -1954,12 +1869,12 @@ Use this to decide how aggressive to be with self-correction loops.
                 if not suggestions:
                     if analysis.get("hasButtons", 0) > 0 or analysis.get("hasLinks", 0) > 0:
                         suggestions.append({
-                            "action": "page_state()",
+                            "action": "page format=state",
                             "reason": "Get interactive elements with ready-to-use selectors",
                             "priority": "medium",
                         })
                     suggestions.append({
-                        "action": "get_page_markdown()",
+                        "action": "page format=markdown",
                         "reason": "Read page content as structured text",
                         "priority": "medium",
                     })
@@ -2004,7 +1919,7 @@ Use this to decide how aggressive to be with self-correction loops.
                     suggestions: List[str] = []
 
                     # Check if it might be a timing issue
-                    suggestions.append("Element may not exist yet - try wait_for(selector) first")
+                    suggestions.append("Element may not exist yet - try wait until=selector first")
 
                     # Check for common selector mistakes
                     if selector.startswith("#") and " " in selector:
@@ -2041,7 +1956,7 @@ Use this to decide how aggressive to be with self-correction loops.
 
                 # Provide guidance for multiple matches
                 if count > 1:
-                    result_data["note"] = f"Multiple matches ({count}) - use click_nth(selector, index) or refine selector"
+                    result_data["note"] = f"Multiple matches ({count}) - use click with index, or refine the selector"
                     result_data["suggested_selectors"] = [
                         f"{selector} >> nth=0",
                         f"{selector} >> nth={count-1}",

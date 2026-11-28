@@ -3,7 +3,7 @@
   "name": "io.github.abhinav-nigam/browser-director",
   "title": "Browser Director",
   "description": "Operate a site, then direct a narrated demo from one MCP server.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "websiteUrl": "https://github.com/abhinav-nigam/browser-director",
   "repository": {
     "url": "https://github.com/abhinav-nigam/browser-director",
@@ -14,7 +14,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "browser-director",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

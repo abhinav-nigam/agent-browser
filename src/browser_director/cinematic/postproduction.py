@@ -159,9 +159,9 @@ class PostProductionMixin:
                 "description": "Do this BEFORE recording! Audio timing drives video pacing.",
                 "steps": [
                     "1. generate_voiceover(text, provider='elevenlabs', voice='H2JKG8QcEaH9iUMauArc') - Create narration",
-                    "2. get_audio_duration(path) - Know exact timing (e.g., 8 seconds)",
-                    "3. list_stock_music(query='corporate', instrumental=True) - Find background music",
-                    "4. download_stock_music(url) - Download selected track",
+                    "2. media_duration(path) - Know exact timing (e.g., 8 seconds)",
+                    "3. stock_music(action='search', query='corporate', instrumental=true) - Find background music",
+                    "4. stock_music(action='download', url=...) - Download selected track",
                 ],
                 "voiceover_tips": {
                     "recommended_voices": {
@@ -181,16 +181,16 @@ class PostProductionMixin:
             "phase2_recording": {
                 "description": "Record browser with effects. Pace actions to match voiceover duration.",
                 "steps": [
-                    "1. start_recording(width=1920, height=1080) - Begin capture",
-                    "2. set_presentation_mode(enabled=True) - Hide scrollbars for clean visuals",
-                    "3. goto(url) - Navigate to your page",
-                    "4. annotate(text, style='dark', position='top-right') - Add floating callouts",
+                    "1. recording(action='start', width=1920, height=1080) - Begin capture",
+                    "2. presentation(mode='presentation', enabled=true) - Hide scrollbars for clean visuals",
+                    "3. navigate(action='goto', url=...) - Open the page",
+                    "4. annotate(action='add', text=..., style='dark', position='top-right') - Add floating callouts",
                     "5. spotlight(selector, style='focus', color='#3b82f6') - Highlight elements",
-                    "6. camera_zoom(selector, level=1.5, duration_ms=1000) - Cinematic zoom",
-                    "7. wait(2000) - CRITICAL: Wait longer than animation duration!",
-                    "8. clear_spotlight() - Clear before applying new effects",
-                    "9. smooth_scroll(direction='down', amount=300) - Professional scrolling",
-                    "10. stop_recording() - End capture, get video path",
+                    "6. camera(action='zoom', selector=..., level=1.5, duration_ms=1000) - Cinematic zoom",
+                    "7. wait(until='time', duration_ms=2000) - CRITICAL: Wait longer than the animation",
+                    "8. spotlight(action='clear') - Clear before applying new effects",
+                    "9. scroll(direction='down', smooth=true, amount=300) - Professional scrolling",
+                    "10. recording(action='stop') - End capture, get video path",
                 ]
             },
             "phase3_postproduction": {
@@ -277,13 +277,13 @@ class PostProductionMixin:
             "For WebM to MP4: ffmpeg -i input.webm -c:v libx264 -preset fast output.mp4",
             "Keep background music at 10-15% volume (volume=0.15 in ffmpeg)",
             "Use -c:v copy when possible to skip re-encoding (much faster)",
-            "Use set_presentation_mode(True) for cleaner visuals without scrollbars",
-            "Wait LONGER than animation duration: camera_zoom(duration_ms=1000) needs wait(1500)",
-            "Combine spotlight() + annotate() for maximum viewer impact",
-            "Use spotlight(style='focus') for dramatic emphasis (ring + dim combined)",
-            "Always clear_spotlight() before applying a new spotlight effect",
+            "Use presentation(mode='presentation', enabled=true) for cleaner visuals without scrollbars",
+            "Wait LONGER than the animation: camera action=zoom duration_ms=1000 needs wait until=time duration_ms=1500",
+            "Combine spotlight and annotate for maximum viewer impact",
+            "Use spotlight style=focus for dramatic emphasis (ring and dim together)",
+            "Always spotlight action=clear before applying a new spotlight",
             "Record at 1920x1080 for professional quality",
-            "Use get_video_duration() and get_audio_duration() to check file lengths",
+            "Use media_duration to check audio and video lengths",
         ]
 
         return {

@@ -1,5 +1,7 @@
 # Cinematic Engine - Implementation Guide
 
+The function names in this guide are the Python methods on `BrowserServer`. MCP clients in 0.4 call the consolidated tools: `navigate` (not `goto`), `recording` (`action` start/stop/status), `camera` (`action` zoom/pan/reset), `spotlight` (`action` set/clear; `style=outline` is the old debug border), `media_duration`, `annotate` (`action` add/clear), `stock_music`, and `presentation`. The mapping is in [plans/0.4-tool-consolidation.md](plans/0.4-tool-consolidation.md).
+
 > Transform agent-browser from "functional testing" to "marketing video production"
 
 ## Value Proposition

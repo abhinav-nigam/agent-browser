@@ -14,7 +14,7 @@ Pick this over [Playwright MCP](https://github.com/microsoft/playwright-mcp) or 
 
 The clip is browser-director on the English Wikipedia article for the Model Context Protocol: search, a ring spotlight on the opening paragraph, a zoom, then a focus spotlight on an infobox row. The mp4 is 50 seconds at 1280×720. The gif is a 13.6 second highlight. The voice is OpenAI tts-1-hd, voice `nova`, mixed with `render_demo`. [MP4](docs/demo/browser-director-demo.mp4).
 
-<!-- tool-count: 71 -->
+<!-- tool-count: 35 -->
 
 The GitHub repository is `abhinav-nigam/browser-director`.
 
@@ -25,13 +25,13 @@ pip install browser-director
 playwright install chromium
 ```
 
-`ffmpeg` is required for `render_demo`. The Wikipedia demo’s voiceover uses `generate_voiceover(provider="openai", voice="nova")`, which reads `OPENAI_API_KEY`. `get_audio_duration` needs mutagen, so install the extra:
+`ffmpeg` is required for `render_demo`. The Wikipedia demo’s voiceover uses `generate_voiceover(provider="openai", voice="nova")`, which reads `OPENAI_API_KEY`. `media_duration` on an audio file needs mutagen, so install the extra:
 
 ```bash
 pip install 'browser-director[video]'
 ```
 
-`uvx browser-director mcp` starts the server from PyPI without a separate install. That command was checked against 0.3.0: it speaks MCP over stdio and lists **71 tools**.
+`uvx browser-director mcp` starts the server from PyPI without a separate install. Version 0.4.0 lists **35 tools**. Older names are available only when `BROWSER_DIRECTOR_LEGACY_TOOLS=1`.
 
 ## MCP config
 
@@ -92,14 +92,14 @@ Checked against the Playwright MCP README and the Vercel agent-browser README pl
 | --- | --- | --- | --- |
 | Drive a browser (open, click, type, read) | Yes | Yes. Tool list in its README. | Yes. Rust CLI; `snapshot` returns refs such as `@e1`. |
 | MCP server | Yes. `uvx browser-director mcp`. | Yes. | Yes. Docs say `agent-browser mcp`. |
-| Save a video of the session | `start_recording` / `stop_recording`. | `browser_start_video` / `browser_stop_video`. Also chapter cards and action callouts. | `record start` / `record stop` to webm or mp4. `--cursor` draws a pointer. |
-| Spotlight, camera zoom, and a voiceover on that same server | Yes. `spotlight`, `camera_zoom`, `generate_voiceover` or your own audio, then `render_demo`. | Not in the tool list I read. | Not in the recording docs I read. |
+| Save a video of the session | `recording` with `action` start or stop. | `browser_start_video` / `browser_stop_video`. Also chapter cards and action callouts. | `record start` / `record stop` to webm or mp4. `--cursor` draws a pointer. |
+| Spotlight, camera zoom, and a voiceover on that same server | Yes. `spotlight`, `camera` (`action=zoom`), `generate_voiceover` or your own audio, then `render_demo`. | Not in the tool list I read. | Not in the recording docs I read. |
 
 ## Tools
 
-The server registers **71 tools**. CI checks this sentence against the registered list (`<!-- tool-count: 71 -->`).
+The server registers **35 tools**. CI checks this sentence against the registered list (`<!-- tool-count: 35 -->`). Set `BROWSER_DIRECTOR_LEGACY_TOOLS=1` to also list the 0.3 names. Those aliases are removed in 0.5. The mapping is in [docs/plans/0.4-tool-consolidation.md](docs/plans/0.4-tool-consolidation.md).
 
-They cover navigation, interaction, waits, extraction, assertions, and the demo tools: voiceover, recording, annotations, spotlight, camera, and `render_demo`. `evaluate` runs JavaScript in the page.
+They cover navigation, interaction, one `wait`, `read`, `assert`, and the demo tools: `spotlight`, `camera`, `recording`, `generate_voiceover`, and `render_demo`. `evaluate` runs JavaScript in the page.
 
 ## Security
 

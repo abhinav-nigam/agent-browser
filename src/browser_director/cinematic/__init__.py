@@ -56,30 +56,29 @@ class CinematicMixin(TTSMixin, RecordingMixin, AnnotationMixin, CameraMixin, Pos
 
     Creating a marketing video follows this 3-phase workflow:
 
+    MCP clients use the 0.4 names below. Python methods keep the older names.
+
     ### Phase 1: PREPARATION (do first!)
     1. check_environment() - Verify ffmpeg and API keys
     2. generate_voiceover() - Create narration FIRST (duration drives pacing)
-    3. get_audio_duration() - Know exact timing for video actions
-    4. list_stock_music() + download_stock_music() - Get background music
+    3. media_duration(path) - Know exact timing for video actions
+    4. stock_music action=search, then action=download - Get background music
 
     ### Phase 2: RECORDING
-    1. start_recording(width=1920, height=1080) - Begin capture
-    2. set_presentation_mode(enabled=True) - Hide scrollbars
-    3. goto() - Navigate to your page
-    4. annotate() - Add floating text callouts
-    5. spotlight() - Highlight elements (ring, spotlight, focus styles)
-    6. camera_zoom() / camera_pan() - Cinematic camera effects
-    7. smooth_scroll() - Professional scrolling
-    8. wait() - Let animations complete (wait > animation duration!)
-    9. clear_spotlight() / clear_annotations() - Clean up effects
-    10. stop_recording() - End capture, get video path
+    1. recording(action=start, width=1920, height=1080) - Begin capture
+    2. presentation(mode=presentation, enabled=true) - Hide scrollbars
+    3. navigate(action=goto, url=...) - Open the page
+    4. annotate(action=add) - Add floating text callouts
+    5. spotlight() - Highlight elements (ring, spotlight, focus, outline)
+    6. camera(action=zoom or pan) - Cinematic camera effects
+    7. scroll(smooth=true) - Professional scrolling
+    8. wait(until=time) - Let animations complete (wait longer than the animation)
+    9. spotlight(action=clear) and annotate(action=clear) - Clean up effects
+    10. recording(action=stop) - End capture, get video path
 
     ### Phase 3: POST-PRODUCTION
-    1. convert_to_mp4() - Convert WebM to MP4 (recommended first step)
-    2. merge_audio_video() - Add voiceover at specific timestamps (fast=True default)
-    3. add_background_music() - Layer music (15% volume, voice at 130%)
-    4. add_text_overlay() - Add titles, captions with fade effects
-    5. concatenate_videos() - Join multiple scenes with transitions
+    1. render_demo() - Mux the recording with voiceover and optional music
+    2. ffmpeg via shell - Ken Burns, titles, and multi-clip edits (see check_environment)
 
     ## KEY BEST PRACTICES
     - Generate voiceover FIRST - audio duration determines video pacing
@@ -93,17 +92,16 @@ class CinematicMixin(TTSMixin, RecordingMixin, AnnotationMixin, CameraMixin, Pos
     - Clear effects before switching to new ones
     - Use presentation_mode for cleaner visuals
 
-    ## Tool Categories
+    ## MCP tools
 
-    Voice & Timing: generate_voiceover, get_audio_duration
-    Recording: start_recording, stop_recording, recording_status
-    Annotations: annotate, clear_annotations
-    Spotlight: spotlight, clear_spotlight (ring/spotlight/focus effects)
-    Camera: camera_zoom, camera_pan, camera_reset
-    Post-Production: convert_to_mp4, merge_audio_video, add_background_music, add_text_overlay
-    Transitions: concatenate_videos (fade/wipe/slide/dissolve)
-    Stock Music: list_stock_music, download_stock_music
-    Polish: smooth_scroll, type_human, set_presentation_mode, freeze_time
+    Voice and timing: generate_voiceover, media_duration
+    Recording: recording
+    Annotations: annotate
+    Spotlight: spotlight
+    Camera: camera
+    Export: render_demo, check_environment
+    Stock music: stock_music
+    Polish: scroll, type, presentation
 
     Required state variables (call _init_cinematic_state() in __init__):
     - _tts_client: Optional[Any] - Lazy-loaded TTS client
