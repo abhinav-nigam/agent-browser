@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.8] - 2026-11-28
+
+### Fixed
+- **Critical**: A fresh `pip install` crashed `agent-browser-mcp` on startup with `ModuleNotFoundError: No module named 'mcp.server.fastmcp'`. The `mcp` dependency had no upper bound, so pip installed MCP Python SDK 2.x, which renamed `FastMCP` to `MCPServer` and removed that module. `mcp` is now constrained to `>=1.2,<2` (the import has existed since 1.2.0; 2.x is excluded).
+- Package `__version__` was still `0.1.6` and now matches the release version.
+
+### Changed
+- License metadata now matches the MIT `LICENSE` file. The `pyproject.toml` license field, the PyPI classifier, and the README previously said GPL v3.
+
 ## [0.2.7] - 2026-01-11
 
 ### Added
