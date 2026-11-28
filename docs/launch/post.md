@@ -10,4 +10,4 @@ I looked at the current docs for the two projects people will compare this with.
 
 The old command names still run and print a warning. `pip install ai-agent-browser` installs a shim that depends on browser-director 0.3.0 and warns on import.
 
-What is still open: the registry submission and the repository rename. The README says so.
+The GitHub repository is abhinav-nigam/browser-director. browser-director 0.3.0 is on PyPI. The MCP registry listing is io.github.abhinav-nigam/browser-director.

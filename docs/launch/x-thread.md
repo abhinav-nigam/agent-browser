@@ -10,4 +10,4 @@ First person, for Abhinav Nigam. Not posted.
 
 4. The README clip is the English Wikipedia article for the Model Context Protocol, recorded by the server itself. The voice is OpenAI tts-1-hd, voice nova. The gif is a 13 second highlight of the spotlight and zoom. The mp4 is about 50 seconds.
 
-5. I have not renamed the GitHub repo or submitted the MCP registry entry yet. Those are next, after this polish.
+5. The GitHub repo is abhinav-nigam/browser-director. It is on PyPI as browser-director 0.3.0, and it is listed in the MCP registry as io.github.abhinav-nigam/browser-director.
