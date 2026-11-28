@@ -10,9 +10,9 @@
 
 Pick this over [Playwright MCP](https://github.com/microsoft/playwright-mcp) or [Vercel agent-browser](https://github.com/vercel-labs/agent-browser) when the agent should both operate the site and direct a narrated demo of it — spotlight, zoom, voiceover, and cursor — from the same server.
 
-<a href="docs/demo/browser-director-demo.mp4"><img src="docs/demo/browser-director-demo.gif" alt="Narrated demo of browser-director on example.com" width="560"></a>
+<a href="docs/demo/browser-director-demo.mp4"><img src="docs/demo/browser-director-demo.gif" alt="Narrated demo of browser-director on the Wikipedia article for the Model Context Protocol" width="560"></a>
 
-The clip above was recorded by browser-director on https://example.com and mixed with `render_demo`. The voice is espeak-ng, because no cloud speech key was set. [MP4](docs/demo/browser-director-demo.mp4).
+The clip is browser-director on the English Wikipedia article for the Model Context Protocol: search, a ring spotlight on the opening paragraph, a zoom, then a focus spotlight on an infobox row. The mp4 is 50 seconds at 1280×720. The gif is a 13.6 second highlight. The voice is OpenAI tts-1-hd, voice `nova`, mixed with `render_demo`. [MP4](docs/demo/browser-director-demo.mp4).
 
 <!-- tool-count: 71 -->
 
@@ -25,7 +25,11 @@ pip install browser-director
 playwright install chromium
 ```
 
-`ffmpeg` is required for `render_demo`. `pip install "browser-director[video]"` adds the OpenAI and ElevenLabs clients used by `generate_voiceover`. The demo in this README does not use those clients.
+`ffmpeg` is required for `render_demo`. The Wikipedia demo’s voiceover uses `generate_voiceover(provider="openai", voice="nova")`, which reads `OPENAI_API_KEY`. `get_audio_duration` needs mutagen, so install the extra:
+
+```bash
+pip install 'browser-director[video]'
+```
 
 `uvx browser-director mcp` starts the server from PyPI without a separate install. That command was checked against 0.3.0: it speaks MCP over stdio and lists **71 tools**.
 
@@ -78,7 +82,7 @@ Run these from a checkout after `pip install -e .` and `playwright install chrom
 | [Scrape and summarise](examples/recipes/scrape_and_summarise.py) | Read example.com and print the title, first paragraph, and word count. |
 | [Form fill](examples/recipes/form_fill.py) | Fill the public httpbin form and check the echo. |
 | [Screenshot](examples/recipes/screenshot_page.py) | Save a viewport PNG of example.com. |
-| [Narrated demo](examples/recipes/record_narrated_demo.py) | Spotlight, zoom, cursor, offline voiceover, `render_demo`. |
+| [Narrated demo](examples/recipes/record_narrated_demo.py) | Wikipedia search, ring and focus spotlights, zoom, cursor, OpenAI `nova` (espeak-ng if `OPENAI_API_KEY` is unset), `render_demo`. |
 
 ## Comparison
 

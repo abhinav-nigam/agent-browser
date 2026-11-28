@@ -8,6 +8,6 @@ First person, for Abhinav Nigam. Not posted.
 
 3. Install is `uvx browser-director mcp` in Claude Desktop, Cursor, or Claude Code. The old PyPI name ai-agent-browser still installs, and it warns. The GitHub repo is still named agent-browser.
 
-4. The README clip is example.com, recorded by the server itself. The voice is espeak-ng on the machine. I did not use an OpenAI or ElevenLabs key for it.
+4. The README clip is the English Wikipedia article for the Model Context Protocol, recorded by the server itself. The voice is OpenAI tts-1-hd, voice nova. The gif is a 13 second highlight of the spotlight and zoom. The mp4 is about 50 seconds.
 
 5. I have not renamed the GitHub repo or submitted the MCP registry entry yet. Those are next, after this polish.

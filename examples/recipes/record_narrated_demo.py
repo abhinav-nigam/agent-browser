@@ -1,53 +1,69 @@
-"""Record a short narrated demo with browser-director, then mux it.
+"""Record the Wikipedia narrated demo and mux the voiceover with render_demo.
 
-This is the recipe that produced docs/demo/browser-director-demo.mp4.
-Voiceover is espeak-ng on the local machine. generate_voiceover() needs an
-OpenAI or ElevenLabs key, and none is used here.
+This is the script behind docs/demo/browser-director-demo.mp4 (50s, 1280x720).
+That file was voiced with OpenAI tts-1-hd, voice "nova". The gif next to it
+is a 13.6s highlight, not a frame-for-frame copy of the full video.
 
-Run from the repository root:
+Voiceover uses generate_voiceover(provider="openai", voice="nova"), which
+reads OPENAI_API_KEY from the environment. get_audio_duration needs mutagen:
+
+    pip install 'browser-director[video]'
+
+If OPENAI_API_KEY is unset, the script says so and speaks each line with
+espeak-ng instead. Nothing in this file contains an API key.
+
+Run from the repository root. Output goes to ./out unless you pass --out.
+The committed demo files are not overwritten unless you point --out at
+docs/demo.
 
     python examples/recipes/record_narrated_demo.py
-    python examples/recipes/record_narrated_demo.py --out docs/demo
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from browser_director import BrowserServer
 
-URL = "https://example.com"
-NARRATION = (
-    "This is browser-director, recorded by browser-director. "
-    "The same server that clicks and reads a page can direct a short demo. "
-    "I am on a public page, Example Domain. "
-    "A spotlight sits on the first paragraph, then the camera zooms in. "
-    "The cursor moves to the learn more link. "
-    "I pull the camera back. "
-    "This voice is espeak-ng on the machine, because no cloud speech key is set. "
-    "The file was mixed with render demo."
-)
+VOICE = "nova"
+GAP = 0.45
+URL = "https://en.wikipedia.org/wiki/Main_Page"
+PARAGRAPH = "#mw-content-text .mw-parser-output > section:first-child > p"
+INFOBOX_ROW = "table.infobox tr:has-text('Developed by')"
+SEGMENTS = {
+    "intro": (
+        "This is browser-director, an MCP server that lets an AI agent drive a real browser. "
+        "And in this video, the agent is also directing its own demo."
+    ),
+    "search": (
+        "First, it searches. The agent types into Wikipedia's search box like a person would, "
+        "and a visible cursor shows exactly where it is working."
+    ),
+    "land": (
+        "It lands on the article. Now the agent puts a spotlight on the opening paragraph, "
+        "so the viewer knows where to look."
+    ),
+    "zoom": "Then the camera glides in for a closer read.",
+    "out": "Now the camera pulls back out, and the spotlight clears.",
+    "info": (
+        "The cursor moves to the infobox, where a focused spotlight and an on screen note "
+        "point out the key facts."
+    ),
+    "outro": (
+        "Navigation, typing, spotlight, zoom, cursor and voiceover are all tools your agent can call. "
+        "Install browser-director from PyPI, and let your agent direct its own demos."
+    ),
+}
 
 
-def _require(tool: str) -> str:
-    path = shutil.which(tool)
-    if not path:
-        raise SystemExit(f"{tool} is not on PATH")
-    return path
-
-
-def _narrate(destination: Path) -> float:
-    espeak = _require("espeak-ng")
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [espeak, "-s", "132", "-v", "en-us", "-w", str(destination), NARRATION],
-        check=True,
-    )
+def _ffprobe_duration(path: Path) -> float:
     probe = subprocess.run(
         [
             "ffprobe",
@@ -56,8 +72,8 @@ def _narrate(destination: Path) -> float:
             "-show_entries",
             "format=duration",
             "-of",
-            "default=noprint_wrappers=1:nokey=1",
-            str(destination),
+            "csv=p=0",
+            str(path),
         ],
         check=True,
         capture_output=True,
@@ -66,91 +82,224 @@ def _narrate(destination: Path) -> float:
     return float(probe.stdout.strip())
 
 
-def _gif(mp4: Path, gif: Path) -> None:
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            "-i",
-            str(mp4),
-            "-vf",
-            "fps=6,scale=560:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=48[p];[s1][p]paletteuse",
-            "-loop",
-            "0",
-            str(gif),
-        ],
-        check=True,
-        capture_output=True,
-    )
-
-
-async def _step(label: str, result: dict) -> None:
+async def _ok(label: str, result: dict) -> None:
     if not result.get("success"):
         raise SystemExit(f"{label} failed: {result.get('message')}")
-    print(f"{label}: {result.get('message', 'ok')}")
+    print(label, "ok")
+
+
+async def _narrate(server: BrowserServer, out: Path) -> tuple[dict[str, Path], dict[str, float], str]:
+    """Return per-segment paths, durations, and which engine spoke."""
+
+    if os.environ.get("OPENAI_API_KEY"):
+        print(
+            "Using OpenAI tts-1-hd voice 'nova' via generate_voiceover. "
+            "get_audio_duration needs mutagen: pip install 'browser-director[video]'."
+        )
+        paths: dict[str, Path] = {}
+        durations: dict[str, float] = {}
+        for key, text in SEGMENTS.items():
+            spoken = await server.generate_voiceover(text, provider="openai", voice=VOICE, speed=1.0)
+            await _ok(f"tts {key}", spoken)
+            path = Path(spoken["data"]["path"])
+            measured = await server.get_audio_duration(str(path))
+            await _ok(f"duration {key}", measured)
+            paths[key] = path
+            durations[key] = float(measured["data"]["duration_sec"])
+        return paths, durations, "openai"
+
+    espeak = shutil.which("espeak-ng")
+    if not espeak:
+        raise SystemExit(
+            "OPENAI_API_KEY is not set, and espeak-ng is not on PATH. "
+            "Export OPENAI_API_KEY and run pip install 'browser-director[video]' "
+            "for the nova voice (get_audio_duration needs mutagen), or install espeak-ng."
+        )
+    print(
+        "OPENAI_API_KEY is not set, so generate_voiceover(provider='openai', voice='nova') "
+        "was not called. Falling back to espeak-ng. For the voice on the published demo, "
+        "set OPENAI_API_KEY and pip install 'browser-director[video]'."
+    )
+    paths = {}
+    durations = {}
+    cache = out / "espeak"
+    cache.mkdir(parents=True, exist_ok=True)
+    for key, text in SEGMENTS.items():
+        path = cache / f"{key}.wav"
+        subprocess.run([espeak, "-s", "150", "-v", "en-us", "-w", str(path), text], check=True)
+        paths[key] = path
+        durations[key] = _ffprobe_duration(path)
+    return paths, durations, "espeak-ng"
+
+
+def _mix(paths: dict[str, Path], starts: dict[str, float], lead: float, destination: Path) -> None:
+    """Place each segment with adelay and sum them with amix."""
+
+    command = ["ffmpeg", "-y"]
+    for key in SEGMENTS:
+        command += ["-i", str(paths[key])]
+    filters = ""
+    for index, key in enumerate(SEGMENTS):
+        delay_ms = max(0, int((starts[key] + lead) * 1000))
+        filters += f"[{index}:a]adelay={delay_ms}|{delay_ms}[a{index}];"
+    filters += "".join(f"[a{index}]" for index in range(len(SEGMENTS)))
+    filters += f"amix=inputs={len(SEGMENTS)}:normalize=0[aout]"
+    command += [
+        "-filter_complex",
+        filters,
+        "-map",
+        "[aout]",
+        "-c:a",
+        "pcm_s16le",
+        "-ar",
+        "44100",
+        str(destination),
+    ]
+    subprocess.run(command, check=True, capture_output=True)
+
+
+async def _cursor_big(server: BrowserServer) -> None:
+    await server.evaluate(
+        "(() => { const c=document.getElementById('__agent_cursor__'); "
+        "if(c){const v=c.querySelector('svg'); v.setAttribute('width','44'); "
+        "v.setAttribute('height','44'); c.style.filter='drop-shadow(0 2px 4px rgba(0,0,0,.45))';} "
+        "return 1 })()"
+    )
 
 
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--out",
-        type=Path,
-        default=Path("docs/demo"),
-        help="Directory for the mp4, gif, and narration wav",
-    )
+    parser.add_argument("--out", type=Path, default=Path("out"), help="Directory for the mixed wav and mp4")
     args = parser.parse_args()
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
-    narration = out / "narration.wav"
-    duration = _narrate(narration)
-    print(f"narration: {duration:.1f}s ({narration})")
-    if not 25 <= duration <= 70:
-        print(f"narration length {duration:.1f}s is outside 25-70s", file=sys.stderr)
-        return 1
 
-    server = BrowserServer("narrated-demo")
+    # Public Wikipedia only. Do not enable private-network access.
+    server = BrowserServer("launch-demo")
     server.configure(allow_private=False, headless=True)
+    paths, durations, engine = await _narrate(server, out)
+    print("durations", durations, "total", round(sum(durations.values()), 1), "engine", engine)
+
+    starts: dict[str, float] = {}
+    started_at: float | None = None
+
+    async def mark(key: str) -> None:
+        assert started_at is not None
+        starts[key] = time.time() - started_at
+
+    async def hold(key: str) -> None:
+        assert started_at is not None
+        remaining = starts[key] + durations[key] + GAP - (time.time() - started_at)
+        if remaining > 0:
+            await asyncio.sleep(remaining)
+
+    video: str | None = None
     try:
-        await _step("record", await server.start_recording("browser-director-demo", width=1280, height=720))
-        await _step("open", await server.goto(URL))
-        await server._inject_cursor()
-        await _step("presentation", await server.set_presentation_mode(True))
-        await server.wait(1200)
-        await _step("spotlight", await server.spotlight("p", style="focus", color="#2563eb"))
-        await _step("zoom", await server.camera_zoom("p", level=1.35, duration_ms=900))
-        await server.wait(3200)
-        await server._move_cursor_to_element("a", duration_ms=700)
-        await _step("note", await server.annotate("Learn more", target="a", position="below", style="dark"))
-        await server.wait(2800)
-        await _step("reset", await server.camera_reset(duration_ms=800))
-        await server.clear_spotlight()
-        await server.wait(1800)
-        await server._move_cursor_to_element("p", duration_ms=600)
-        # Hold long enough that the recording outlasts the narration.
-        # render_demo uses -shortest, so the muxed file matches the voice.
-        await server.wait(int((duration - 8) * 1000))
-        stopped = await server.stop_recording()
-        await _step("stop", stopped)
-        video = stopped["data"]["path"]
-        rendered = await server.render_demo(
-            video=video,
-            output=str(out / "browser-director-demo.mp4"),
-            voiceover=str(narration),
+        await _ok("record", await server.start_recording("launch-demo", width=1280, height=720))
+        await _ok("goto", await server.goto(URL))
+        await server.wait_for("#searchInput")
+        await server.evaluate(
+            "document.querySelectorAll('#siteNotice, .cn-banner, .mw-dismissable-notice')"
+            ".forEach(e=>e.style.display='none'); 1"
         )
-        await _step("render", rendered)
+        await server._inject_cursor()
+        await _cursor_big(server)
+        await _ok("presentation", await server.set_presentation_mode(True))
+        started_at = time.time()
+
+        await mark("intro")
+        await server._move_cursor_to_element("#searchInput", duration_ms=1400)
+        await hold("intro")
+
+        await mark("search")
+        await server.click("#searchInput")
+        await _ok("type", await server.type_human("#searchInput", "Model Context Protocol", wpm=70))
+        await server.wait(500)
+        await server.press("Enter")
+        await server.wait_for_load_state("domcontentloaded")
+        await server.wait_for("table.infobox")
+        await server.evaluate(
+            "document.querySelectorAll('#siteNotice, .cn-banner, .mw-dismissable-notice')"
+            ".forEach(e=>e.style.display='none'); 1"
+        )
+        # Navigation replaced the document, so the cursor overlay is gone.
+        await server._inject_cursor()
+        await _cursor_big(server)
+        print("url", (await server.get_url())["data"])
+        await hold("search")
+
+        await mark("land")
+        await server._move_cursor_to_element(PARAGRAPH, duration_ms=1000)
+        await server.wait(800)
+        # Wide block: a ring, not a full-page dim.
+        await _ok("spotlight", await server.spotlight(PARAGRAPH, style="ring", color="#2563eb", pulse_ms=1200))
+        await hold("land")
+
+        # No cursor moves while the camera is zoomed.
+        await mark("zoom")
+        await _ok("zoom", await server.camera_zoom(PARAGRAPH, level=1.45, duration_ms=2200))
+        await hold("zoom")
+
+        await mark("out")
+        await server.clear_spotlight()
+        await _ok("reset", await server.camera_reset(duration_ms=1800))
+        await hold("out")
+
+        await mark("info")
+        await server._move_cursor_to_element(INFOBOX_ROW, duration_ms=1400)
+        # Short row: ring plus dim.
+        await _ok(
+            "focus",
+            await server.spotlight(INFOBOX_ROW, style="focus", color="#2563eb", dim_opacity=0.4, pulse_ms=1200),
+        )
+        await server.wait(600)
+        await _ok(
+            "note",
+            await server.annotate(
+                "Developer, release date and more, at a glance",
+                target=INFOBOX_ROW,
+                position="below",
+                style="dark",
+            ),
+        )
+        await server.evaluate(
+            "document.querySelectorAll('.__agent_annotation__').forEach(e=>{"
+            "e.style.fontSize='20px';e.style.maxWidth='460px';e.style.padding='14px 22px'}); 1"
+        )
+        await hold("info")
+        await server.clear_spotlight()
+        await server.clear_annotations()
+
+        await mark("outro")
+        await server._move_cursor_to_element("#searchInput", duration_ms=1200)
+        await hold("outro")
+        await server.wait(700)
+        elapsed = time.time() - started_at
+        stopped = await server.stop_recording()
+        await _ok("stop", stopped)
+        video = stopped["data"]["path"]
     finally:
         if server._recording:
             await server.stop_recording()
         await server.stop()
 
-    mp4 = out / "browser-director-demo.mp4"
-    gif = out / "browser-director-demo.gif"
-    _gif(mp4, gif)
-    print(f"mp4: {mp4} ({mp4.stat().st_size} bytes)")
-    print(f"gif: {gif} ({gif.stat().st_size} bytes)")
-    if mp4.stat().st_size > 10 * 1024 * 1024:
-        print("mp4 is over 10 MB", file=sys.stderr)
+    if not video:
         return 1
+    video_duration = _ffprobe_duration(Path(video))
+    lead = video_duration - elapsed - 0.05
+    print("video", video_duration, "elapsed", round(elapsed, 2), "lead", round(lead, 2))
+    mix_path = out / "narration_mix.wav"
+    _mix(paths, starts, lead, mix_path)
+    print("starts", {key: round(value, 2) for key, value in starts.items()})
+    # render_demo does not need the browser; it only runs ffmpeg.
+    rendered = await server.render_demo(
+        video=video,
+        output=str(out / "browser-director-demo.mp4"),
+        voiceover=str(mix_path),
+    )
+    await _ok("render", rendered)
+    mp4 = out / "browser-director-demo.mp4"
+    print(f"mp4: {mp4} ({mp4.stat().st_size} bytes, voice {engine})")
     return 0
 
 
