@@ -42,7 +42,8 @@ async def test_render_demo_rejects_missing_video_and_escape(tmp_path, monkeypatc
     assert "escapes" in escaped["message"].lower() or "working directory" in escaped["message"].lower()
 
 
-def test_readme_tool_count_matches_registered_tools():
+def test_readme_tool_count_matches_registered_tools(monkeypatch):
+    monkeypatch.delenv("BROWSER_DIRECTOR_LEGACY_TOOLS", raising=False)
     server = BrowserServer("count")
     registered = asyncio.run(server.server.list_tools())
     readme = (REPO_ROOT / "README.md").read_text()
@@ -63,4 +64,4 @@ def test_compat_shim_warns_and_reexports(capsys):
     err = capsys.readouterr().err
     assert "deprecated" in err
     assert module.BrowserDriver is not None
-    assert module.__version__ == "0.3.0"
+    assert module.__version__ == "0.4.0"

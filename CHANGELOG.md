@@ -5,6 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-11-28
+
+### Changed
+- **Breaking**: `tools/list` is 35 tools. The 0.3 names are not listed unless `BROWSER_DIRECTOR_LEGACY_TOOLS=1` (also `true` or `yes`). With the flag, each alias description starts with `Deprecated. Use <replacement> instead.` and the server logs that warning once. The aliases are removed in 0.5. Python methods on `BrowserServer` keep their old names.
+- `fill` takes `text`. `value` is still accepted on that one tool so an old `fill` call works without the flag.
+- `click` takes an optional `index`. Omitting it is still a strict single-match click.
+- `wait` defaults to `until=time`, so a call that only passes `duration_ms` still waits.
+- `spotlight` defaults to `action=set` and `style=ring`. `style=outline` is the old timed debug border.
+
+| Old name | Use instead |
+| --- | --- |
+| `goto`, `back`, `forward`, `reload` | `navigate` with `action` |
+| `get_url` | `page` `format=state` |
+| `click_nth` | `click` with `index` |
+| `type_human` | `type` with `human=true` |
+| `wait_for` | `wait` `until=selector` |
+| `wait_for_text` | `wait` `until=text` |
+| `wait_for_url` | `wait` `until=url` |
+| `wait_for_load_state` | `wait` `until=load_state` |
+| `wait_for_change` | `wait` `until=change` |
+| `text`, `value`, `attr` | `read` `part=text`, `value`, or `attribute` (`name` is the attribute) |
+| `assert_visible`, `assert_text`, `assert_url` | `assert` `kind=visible`, `text`, or `url` |
+| `smooth_scroll` | `scroll` `smooth=true` |
+| `cookies`, `storage`, `console`, `network` | `inspect` `part=cookies`, `storage`, `console`, or `network` |
+| `clear` | `clear_storage` |
+| `page_state` | `page` `format=state` |
+| `get_page_markdown` | `page` `format=markdown` |
+| `get_accessibility_tree` | `page` `format=accessibility` |
+| `find_elements` | `find` `mode=matches` |
+| `count` | `find` `mode=count` |
+| `validate_selector` | `find` `mode=validate` |
+| `find_relative` | `find` `mode=relative` |
+| `check_local_port` | `browser_status` with `port` |
+| `highlight` | `spotlight` `style=outline` |
+| `clear_spotlight` | `spotlight` `action=clear` |
+| `mock_network` | `mock` `action=set` |
+| `clear_mocks` | `mock` `action=clear` |
+| `get_audio_duration`, `get_video_duration` | `media_duration` |
+| `start_recording`, `stop_recording`, `recording_status` | `recording` `action=start`, `stop`, or `status` |
+| `clear_annotations` | `annotate` `action=clear` |
+| `camera_zoom`, `camera_pan`, `camera_reset` | `camera` `action=zoom`, `pan`, or `reset` |
+| `list_stock_music`, `download_stock_music` | `stock_music` `action=search` or `download` |
+| `set_presentation_mode` | `presentation` `mode=presentation` |
+| `freeze_time` | `presentation` `mode=freeze_time` |
+
+Names that did not change: `click`, `fill`, `type`, `select`, `hover`, `focus`, `press`, `upload`, `wait`, `screenshot`, `evaluate`, `scroll`, `viewport`, `dialog`, `browser_status`, `get_agent_guide`, `suggest_next_actions`, `spotlight`, `annotate`, `generate_voiceover`, `render_demo`, `check_environment`.
+
 ## [0.3.0] - 2026-11-28
 
 ### Changed

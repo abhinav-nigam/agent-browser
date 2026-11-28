@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "browser-director"
-version = "0.3.0"
+version = "0.4.0"
 description = "The browser MCP server that operates a site and directs a narrated demo of it"
 readme = "README.md"
 license = "MIT"

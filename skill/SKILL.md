@@ -78,10 +78,10 @@ args = ["--allow-private"]
 ## Direct a demo
 
 1. `get_agent_guide` if you do not already know the selector syntax.
-2. `goto` the page. Private hosts fail until the server was started with `--allow-private`.
-3. `spotlight` the control, then `camera_zoom` it. `highlight` is the lighter version.
-4. `generate_voiceover` before recording so the timing is known.
-5. `start_recording`, perform the clicks, `stop_recording`.
+2. `navigate` with `action=goto`. Private hosts fail until the server was started with `--allow-private`.
+3. `spotlight` the control (`style=ring` for a wide block, `style=focus` for a short row, `style=outline` for a debug border). Then `camera` with `action=zoom`. Do not move the cursor while zoomed.
+4. `generate_voiceover` before recording so the timing is known. `media_duration` reads the length (needs `pip install 'browser-director[video]'`).
+5. `recording` with `action=start`, perform the clicks, then `action=stop`.
 6. `render_demo` with the recording, the voiceover, and optional music. It writes an MP4 and stops after 120 seconds. Longer Ken Burns, titles, and multi-clip edits are ffmpeg commands returned by `check_environment`, not extra tools.
 
 `evaluate` runs arbitrary JavaScript in the page origin. Do not use it on a logged-in session you would not hand to the agent.

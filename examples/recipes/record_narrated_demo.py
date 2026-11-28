@@ -4,8 +4,11 @@ This is the script behind docs/demo/browser-director-demo.mp4 (50s, 1280x720).
 That file was voiced with OpenAI tts-1-hd, voice "nova". The gif next to it
 is a 13.6s highlight, not a frame-for-frame copy of the full video.
 
-Voiceover uses generate_voiceover(provider="openai", voice="nova"), which
-reads OPENAI_API_KEY from the environment. get_audio_duration needs mutagen:
+MCP clients use generate_voiceover, media_duration, navigate, recording,
+spotlight, and camera. This script calls the Python methods
+(generate_voiceover, get_audio_duration, goto, start_recording, spotlight,
+camera_zoom). generate_voiceover(provider="openai", voice="nova") reads
+OPENAI_API_KEY from the environment. get_audio_duration needs mutagen:
 
     pip install 'browser-director[video]'
 

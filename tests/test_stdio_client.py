@@ -21,11 +21,14 @@ async def test_stdio_client_lists_and_calls_tool():
         async with ClientSession(read_stream, write_stream) as session:
             init = await session.initialize()
             assert init.server_info.name == "browser-director"
-            assert init.server_info.version == "0.3.0"
+            assert init.server_info.version == "0.4.0"
 
             listed = await session.list_tools()
             names = [tool.name for tool in listed.tools]
-            assert "goto" in names
+            assert len(names) == 35
+            assert "navigate" in names
+            assert "goto" not in names
+            assert "wait_for" not in names
             assert "type" in names
             assert "render_demo" in names
             assert "get_agent_guide" in names

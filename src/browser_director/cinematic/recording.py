@@ -233,7 +233,7 @@ class RecordingMixin:
                 if not self._recording:
                     return {
                         "success": False,
-                        "message": "Not currently recording. Call start_recording() first.",
+                        "message": "Not currently recording. Call recording with action=start first.",
                     }
 
                 if not self.page:

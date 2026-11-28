@@ -764,7 +764,8 @@ async def test_get_audio_duration_tool_exists():
     """Test that get_audio_duration tool is registered and callable."""
     server = BrowserServer("test-cinematic")
     tool_names = [t.name for t in server.server._tool_manager.list_tools()]
-    assert "get_audio_duration" in tool_names
+    assert "media_duration" in tool_names
+    assert "get_audio_duration" not in tool_names
 
 
 @pytest.mark.no_browser
@@ -806,11 +807,10 @@ async def test_recording_tools_exist():
     server = BrowserServer("test-recording")
     tool_names = [t.name for t in server.server._tool_manager.list_tools()]
 
-    assert "start_recording" in tool_names
-    assert "stop_recording" in tool_names
-    assert "recording_status" in tool_names
+    assert "recording" in tool_names
     assert "annotate" in tool_names
-    assert "clear_annotations" in tool_names
+    assert "start_recording" not in tool_names
+    assert "clear_annotations" not in tool_names
 
 
 @pytest.mark.no_browser
@@ -871,9 +871,8 @@ async def test_camera_tools_exist():
     server = BrowserServer("test-camera")
     tool_names = [t.name for t in server.server._tool_manager.list_tools()]
 
-    assert "camera_zoom" in tool_names
-    assert "camera_pan" in tool_names
-    assert "camera_reset" in tool_names
+    assert "camera" in tool_names
+    assert "camera_zoom" not in tool_names
 
 
 @pytest.mark.asyncio
@@ -957,11 +956,11 @@ async def test_postproduction_tools_exist():
     server = BrowserServer("test-postprod")
     tool_names = [t.name for t in server.server._tool_manager.list_tools()]
 
-    # Fast utility tools (kept)
     assert "check_environment" in tool_names
-    assert "get_video_duration" in tool_names
-    assert "list_stock_music" in tool_names
-    assert "download_stock_music" in tool_names
+    assert "media_duration" in tool_names
+    assert "stock_music" in tool_names
+    assert "render_demo" in tool_names
+    assert "get_video_duration" not in tool_names
 
     # Slow ffmpeg tools removed - agents should use ffmpeg directly via shell
     # merge_audio_video, add_background_music, convert_to_mp4, add_text_overlay, concatenate_videos
@@ -1023,8 +1022,8 @@ async def test_stock_music_tools_exist():
     server = BrowserServer("test-stock-music")
     tool_names = [t.name for t in server.server._tool_manager.list_tools()]
 
-    assert "list_stock_music" in tool_names
-    assert "download_stock_music" in tool_names
+    assert "stock_music" in tool_names
+    assert "list_stock_music" not in tool_names
 
 
 @pytest.mark.no_browser
@@ -1190,10 +1189,11 @@ async def test_polish_tools_exist():
     server = BrowserServer("test-polish")
     tool_names = [t.name for t in server.server._tool_manager.list_tools()]
 
-    assert "smooth_scroll" in tool_names
-    assert "type_human" in tool_names
-    assert "set_presentation_mode" in tool_names
-    assert "freeze_time" in tool_names
+    assert "scroll" in tool_names
+    assert "type" in tool_names
+    assert "presentation" in tool_names
+    assert "smooth_scroll" not in tool_names
+    assert "freeze_time" not in tool_names
 
 
 @pytest.mark.asyncio
