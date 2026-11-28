@@ -3,21 +3,20 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 import pytest
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
 
-def _server_command() -> str:
-    name = "browser-director-mcp.exe" if sys.platform == "win32" else "browser-director-mcp"
-    return str(Path(sys.executable).with_name(name))
-
-
 @pytest.mark.asyncio
 async def test_stdio_client_lists_and_calls_tool():
-    params = StdioServerParameters(command=_server_command(), args=[])
+    # Same entry point as the browser-director-mcp script. Invoked with -c so the
+    # test does not depend on where pip placed the console script (Scripts/ on Windows).
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-c", "from browser_director.mcp import main; main()"],
+    )
     async with stdio_client(params) as (read_stream, write_stream):
         async with ClientSession(read_stream, write_stream) as session:
             init = await session.initialize()
