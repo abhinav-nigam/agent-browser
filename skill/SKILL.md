@@ -5,9 +5,9 @@ description: Install and run browser-director, the MCP server that operates a we
 
 # browser-director
 
-Credit: Abhinav Nigam. Source: https://github.com/abhinav-nigam/agent-browser
+Credit: Abhinav Nigam. Source: https://github.com/abhinav-nigam/browser-director
 
-browser-director is one MCP server for two jobs: operate a site, then direct a narrated demo of it. The GitHub repository is still named `agent-browser`.
+browser-director is one MCP server for two jobs: operate a site, then direct a narrated demo of it. The GitHub repository is [abhinav-nigam/browser-director](https://github.com/abhinav-nigam/browser-director).
 
 ## Install
 

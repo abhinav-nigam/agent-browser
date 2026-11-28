@@ -1,6 +1,6 @@
 # Browser Director — AI agent quick reference
 
-> **For AI agents only.** The product is browser-director. The repository is still `abhinav-nigam/agent-browser`. Install with `pip install browser-director` and run `browser-director-mcp`. `render_demo` muxes a recording and a voiceover; longer edits stay as ffmpeg commands from `check_environment`.
+> **For AI agents only.** The product is browser-director. The repository is `abhinav-nigam/browser-director`. Install with `pip install browser-director` and run `browser-director-mcp`. `render_demo` muxes a recording and a voiceover; longer edits stay as ffmpeg commands from `check_environment`.
 
 This file contains concise, functional information for automated browser control.
 

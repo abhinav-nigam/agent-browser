@@ -2,14 +2,13 @@ name: Publish to MCP Registry
 
 # GitHub OIDC. No personal token and no device login.
 # workflow_dispatch publishes the server.json already on main.
-# A version tag also publishes, after the package for that version is on PyPI.
+# A version tag publishes after that version is on PyPI.
+# Editing server.json on main does not publish by itself.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/publish-mcp.yml
-      - server.json
+    tags:
+      - "v*"
 
 jobs:
   publish:

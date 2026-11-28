@@ -23,8 +23,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/abhinav-nigam/agent-browser"
-Repository = "https://github.com/abhinav-nigam/agent-browser"
+Homepage = "https://github.com/abhinav-nigam/browser-director"
+Repository = "https://github.com/abhinav-nigam/browser-director"
 
 [tool.setuptools.packages.find]
 where = ["src"]

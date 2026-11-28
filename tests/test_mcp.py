@@ -25,7 +25,7 @@ def validate_url(url: str, allow_private: bool = False) -> str:
 class TestURLValidation:
     def test_valid_urls(self):
         assert validate_url("http://google.com") == "http://google.com"
-        assert validate_url("https://github.com/abhinav-nigam/agent-browser") == "https://github.com/abhinav-nigam/agent-browser"
+        assert validate_url("https://github.com/abhinav-nigam/browser-director") == "https://github.com/abhinav-nigam/browser-director"
 
     def test_blocked_schemes(self):
         with pytest.raises(ValueError, match="Forbidden scheme: file"):

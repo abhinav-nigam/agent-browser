@@ -70,10 +70,10 @@ agent-browser = "browser_director.main:main"
 agent-browser-mcp = "browser_director.mcp:main"
 
 [project.urls]
-Homepage = "https://github.com/abhinav-nigam/agent-browser"
-Documentation = "https://github.com/abhinav-nigam/agent-browser#readme"
-Repository = "https://github.com/abhinav-nigam/agent-browser"
-Issues = "https://github.com/abhinav-nigam/agent-browser/issues"
+Homepage = "https://github.com/abhinav-nigam/browser-director"
+Documentation = "https://github.com/abhinav-nigam/browser-director#readme"
+Repository = "https://github.com/abhinav-nigam/browser-director"
+Issues = "https://github.com/abhinav-nigam/browser-director/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

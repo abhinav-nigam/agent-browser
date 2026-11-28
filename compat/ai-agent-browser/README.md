@@ -1,6 +1,6 @@
 # ai-agent-browser
 
-This package is a compatibility shim. The project is now **[browser-director](https://github.com/abhinav-nigam/agent-browser)**.
+This package is a compatibility shim. The project is now **[browser-director](https://github.com/abhinav-nigam/browser-director)**.
 
 ```bash
 pip install browser-director

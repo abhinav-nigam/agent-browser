@@ -4,9 +4,9 @@
   "title": "Browser Director",
   "description": "Operate a site, then direct a narrated demo from one MCP server.",
   "version": "0.3.0",
-  "websiteUrl": "https://github.com/abhinav-nigam/agent-browser",
+  "websiteUrl": "https://github.com/abhinav-nigam/browser-director",
   "repository": {
-    "url": "https://github.com/abhinav-nigam/agent-browser",
+    "url": "https://github.com/abhinav-nigam/browser-director",
     "source": "github"
   },
   "packages": [

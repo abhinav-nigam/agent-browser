@@ -1,13 +1,13 @@
 # Contributing to browser-director
 
-Thank you for your interest in contributing to browser-director (repository: `abhinav-nigam/agent-browser`).
+Thank you for your interest in contributing to browser-director (repository: `abhinav-nigam/browser-director`).
 
 ## Development Setup
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/abhinav-nigam/agent-browser.git
-   cd agent-browser
+   git clone https://github.com/abhinav-nigam/browser-director.git
+   cd browser-director
    ```
 
 2. Create a virtual environment:

@@ -3,7 +3,7 @@
 <!-- mcp-name: io.github.abhinav-nigam/browser-director -->
 
 [![PyPI](https://img.shields.io/pypi/v/browser-director.svg)](https://pypi.org/project/browser-director/)
-[![CI](https://github.com/abhinav-nigam/agent-browser/actions/workflows/ci.yml/badge.svg)](https://github.com/abhinav-nigam/agent-browser/actions/workflows/ci.yml)
+[![CI](https://github.com/abhinav-nigam/browser-director/actions/workflows/ci.yml/badge.svg)](https://github.com/abhinav-nigam/browser-director/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 <img src="docs/brand/logo.svg" alt="browser-director" width="320">
@@ -16,7 +16,7 @@ The clip is browser-director on the English Wikipedia article for the Model Cont
 
 <!-- tool-count: 71 -->
 
-The GitHub repository is still `abhinav-nigam/agent-browser`. The installable name is `browser-director`.
+The GitHub repository is `abhinav-nigam/browser-director`.
 
 ## Install
 
