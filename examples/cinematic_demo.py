@@ -30,7 +30,7 @@ import shutil
 # os.environ['JAMENDO_CLIENT_ID'] = 'your_jamendo_client_id'  # https://devportal.jamendo.com/
 # os.environ['ELEVENLABS_API_KEY'] = 'your_elevenlabs_key'  # https://elevenlabs.io/
 
-from agent_browser.mcp import BrowserServer
+from browser_director.mcp import BrowserServer
 
 
 async def create_demo_video():

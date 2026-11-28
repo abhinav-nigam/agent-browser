@@ -167,36 +167,39 @@ class CinematicMixin(TTSMixin, RecordingMixin, AnnotationMixin, CameraMixin, Pos
         Call this in your _register_tools() method.
 
         Args:
-            server: FastMCP server instance
+            server: MCPServer instance
         """
+
+        from ..registry import EFFECT, READ, READ_NET, WRITE, WRITE_NET, register
+
         # Phase 1: Voice & Timing
-        server.tool()(self.generate_voiceover)
-        server.tool()(self.get_audio_duration)
+        register(server, self.generate_voiceover, annotations=WRITE_NET)
+        register(server, self.get_audio_duration, annotations=READ)
 
         # Phase 2: Recording & Virtual Actor
-        server.tool()(self.start_recording)
-        server.tool()(self.stop_recording)
-        server.tool()(self.recording_status)
-        server.tool()(self.annotate)
-        server.tool()(self.clear_annotations)
-        server.tool()(self.spotlight)
-        server.tool()(self.clear_spotlight)
+        register(server, self.start_recording, annotations=WRITE)
+        register(server, self.stop_recording, annotations=WRITE)
+        register(server, self.recording_status, annotations=READ)
+        register(server, self.annotate, annotations=EFFECT)
+        register(server, self.clear_annotations, annotations=EFFECT)
+        register(server, self.spotlight, annotations=EFFECT)
+        register(server, self.clear_spotlight, annotations=EFFECT)
 
         # Phase 3: Camera Control
-        server.tool()(self.camera_zoom)
-        server.tool()(self.camera_pan)
-        server.tool()(self.camera_reset)
+        register(server, self.camera_zoom, annotations=EFFECT)
+        register(server, self.camera_pan, annotations=EFFECT)
+        register(server, self.camera_reset, annotations=EFFECT)
 
-        # Phase 4: Post-Production (utility tools only)
-        # NOTE: Slow ffmpeg tools removed - agents should use ffmpeg directly via shell
-        # to avoid MCP timeout issues. Use check_environment() for ffmpeg command examples.
-        server.tool()(self.check_environment)
-        server.tool()(self.get_video_duration)
-        server.tool()(self.list_stock_music)
-        server.tool()(self.download_stock_music)
+        # Phase 4: Post-production. render_demo covers the common mux.
+        # Ken Burns, titles, and multi-clip edits stay as ffmpeg examples.
+        register(server, self.check_environment, annotations=READ)
+        register(server, self.get_video_duration, annotations=READ)
+        register(server, self.list_stock_music, annotations=READ_NET)
+        register(server, self.download_stock_music, annotations=WRITE_NET)
+        register(server, self.render_demo, annotations=WRITE)
 
         # Phase 5: Polish
-        server.tool()(self.smooth_scroll)
-        server.tool()(self.type_human)
-        server.tool()(self.set_presentation_mode)
-        server.tool()(self.freeze_time)
+        register(server, self.smooth_scroll, annotations=WRITE)
+        register(server, self.type_human, annotations=WRITE)
+        register(server, self.set_presentation_mode, annotations=EFFECT)
+        register(server, self.freeze_time, annotations=EFFECT)

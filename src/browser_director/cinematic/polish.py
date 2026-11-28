@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import random
-from typing import Any, Dict, Optional, TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
+from ..results import ToolResult
 
 from .scripts import PRESENTATION_MODE_SCRIPT
 
@@ -111,7 +112,7 @@ class PolishMixin:
         direction: str = "down",
         amount: int = 500,
         duration_ms: int = 800,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine] Smoothly scroll the page with eased animation.
 
@@ -137,7 +138,7 @@ class PolishMixin:
                     await page.evaluate(
                         f"window.__agentScroll.smoothTo(0, {duration_ms})"
                     )
-                    target = 0
+                    target: str | int = 0
                 elif direction == "bottom":
                     await page.evaluate(
                         f"window.__agentScroll.smoothTo(document.body.scrollHeight, {duration_ms})"
@@ -181,7 +182,7 @@ class PolishMixin:
         text: str,
         wpm: int = 60,
         variance: float = 0.3,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine] Type text with human-like timing and rhythm.
 
@@ -258,7 +259,7 @@ class PolishMixin:
     async def set_presentation_mode(
         self,
         enabled: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine] Enable or disable presentation mode.
 
@@ -300,7 +301,7 @@ class PolishMixin:
     async def freeze_time(
         self,
         timestamp: Optional[str] = None,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine] Freeze or restore the page's time.
 

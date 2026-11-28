@@ -1,7 +1,7 @@
 """Tests for MCP server functionality."""
 
 import pytest
-from agent_browser.mcp import URLValidator, BrowserServer
+from browser_director.mcp import URLValidator, BrowserServer
 
 
 # Fixtures are defined in conftest.py:

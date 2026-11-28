@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "browser-director": {
+      "command": "browser-director-mcp",
+      "args": ["--allow-private"]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+name: Dependency canary
+
+# Installs the newest releases of our runtime dependencies, ignoring the
+# upper bounds in pyproject.toml, and runs the test suite. A weekly failure
+# here is the early warning that an SDK bump (such as MCP 2.x removing
+# FastMCP) would break a fresh install. It does not publish.
+on:
+  schedule:
+    - cron: "0 15 * * 1"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install the latest dependencies, then this package without its pins
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade \
+            playwright pillow mcp pydantic aiohttp \
+            pytest pytest-asyncio pytest-cov
+          python -m pip install --no-deps -e .
+
+      - name: Install Playwright browsers
+        run: playwright install chromium
+
+      - name: Run tests
+        run: pytest -q

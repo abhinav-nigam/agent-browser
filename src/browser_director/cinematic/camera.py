@@ -8,7 +8,8 @@ preserving responsive layouts (unlike viewport resizing).
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Dict, TYPE_CHECKING
+from typing import TYPE_CHECKING
+from ..results import ToolResult
 
 from .scripts import CAMERA_SCRIPT
 
@@ -36,7 +37,7 @@ class CameraMixin:
         selector: str,
         level: float = 1.5,
         duration_ms: int = 800,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine - PHASE 2] Zoom the camera to focus on an element.
 
@@ -115,7 +116,7 @@ class CameraMixin:
         self,
         selector: str,
         duration_ms: int = 800,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine] Pan the camera to center on an element.
 
@@ -185,7 +186,7 @@ class CameraMixin:
     async def camera_reset(
         self,
         duration_ms: int = 600,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine] Reset the camera to normal view.
 

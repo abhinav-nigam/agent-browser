@@ -5,7 +5,7 @@ This runner takes screenshots and saves them for Claude Code to analyze directly
 Claude then suggests actions, and you execute them through this script.
 
 Usage:
-    agent-browser interact http://localhost:5000/financial-journey/quick-start
+    browser-director interact http://localhost:5000/financial-journey/quick-start
 
 Commands (type in console):
     screenshot / ss    - Take a screenshot for Claude to analyze

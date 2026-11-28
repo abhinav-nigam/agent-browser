@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-11-28
+
+### Changed
+- **Breaking**: The project is now **browser-director**. The distribution is `browser-director`, the import is `browser_director`, and the commands are `browser-director` and `browser-director-mcp`. `agent-browser` and `agent-browser-mcp` still run and print a deprecation warning. `pip install ai-agent-browser` is a shim that depends on this release and warns on `import agent_browser`.
+- MCP Python SDK 2.x. `FastMCP` is now `MCPServer` (`mcp>=2,<3`). Tools publish read-only / destructive / open-world hints and a structured `ToolResult` envelope. `--transport streamable-http` listens beside stdio.
+- `render_demo` muxes a recording with optional voiceover and music. Ken Burns, titles, and multi-clip edits stay as ffmpeg commands from `check_environment`.
+- Author metadata is Abhinav Nigam. CI lint and type checks fail the build. Python 3.13 is in the test matrix. A weekly dependency canary installs the newest dependencies without the upper bounds.
+
 ## [0.2.8] - 2026-11-28
 
 ### Fixed

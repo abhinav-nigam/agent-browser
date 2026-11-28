@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Optional
+from ..results import ToolResult
 
 
 class TTSMixin:
@@ -34,7 +35,7 @@ class TTSMixin:
         similarity_boost: Optional[float] = None,
         style: Optional[float] = None,
         use_speaker_boost: Optional[bool] = None,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine - PHASE 1] Generate voiceover audio from text using TTS.
 
@@ -85,7 +86,7 @@ class TTSMixin:
             duration = get_audio_duration(vo["data"]["path"])
             # Now record video paced to duration["data"]["duration_sec"]
 
-        Requires: pip install ai-agent-browser[video]
+        Requires: pip install browser-director[video]
         """
 
         try:
@@ -117,7 +118,7 @@ class TTSMixin:
                     except ImportError:
                         return {
                             "success": False,
-                            "message": "openai package not installed. Run: pip install ai-agent-browser[video]",
+                            "message": "openai package not installed. Run: pip install browser-director[video]",
                         }
 
                 response = self._tts_client.audio.speech.create(
@@ -156,7 +157,7 @@ class TTSMixin:
                 except ImportError:
                     return {
                         "success": False,
-                        "message": "elevenlabs package not installed. Run: pip install ai-agent-browser[video]",
+                        "message": "elevenlabs package not installed. Run: pip install browser-director[video]",
                     }
             else:
                 return {
@@ -173,7 +174,7 @@ class TTSMixin:
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": f"TTS generation failed: {exc}"}
 
-    async def get_audio_duration(self, path: str) -> Dict[str, Any]:
+    async def get_audio_duration(self, path: str) -> ToolResult:
         """
         [Cinematic Engine] Get the duration of an audio file in milliseconds.
 
@@ -186,7 +187,7 @@ class TTSMixin:
         Returns:
             {"success": True, "data": {"duration_ms": 3500, "duration_sec": 3.5}}
 
-        Requires: pip install ai-agent-browser[video]
+        Requires: pip install browser-director[video]
         """
 
         try:
@@ -214,7 +215,7 @@ class TTSMixin:
         except ImportError:
             return {
                 "success": False,
-                "message": "mutagen package not installed. Run: pip install ai-agent-browser[video]",
+                "message": "mutagen package not installed. Run: pip install browser-director[video]",
             }
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": f"Failed to get audio duration: {exc}"}

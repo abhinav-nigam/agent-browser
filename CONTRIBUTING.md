@@ -1,6 +1,6 @@
-# Contributing to agent-browser
+# Contributing to browser-director
 
-Thank you for your interest in contributing to agent-browser!
+Thank you for your interest in contributing to browser-director (repository: `abhinav-nigam/agent-browser`).
 
 ## Development Setup
 

@@ -1,9 +1,9 @@
 """
-agent-browser: A robust browser automation tool for AI agents.
+browser-director: operate a site, then direct a narrated demo of it.
 
-Control browsers via CLI or IPC with support for screenshots, interactions,
-assertions, and data extraction. Also provides an MCP (Model Context Protocol)
-server for integration with AI assistants like Claude.
+Control a browser from the CLI or from one MCP server. The same server
+spotlights elements, moves the camera, drives a cursor, and records a
+voiceover. The previous import name was ``agent_browser``.
 """
 
 from .driver import BrowserDriver
@@ -17,9 +17,9 @@ from .utils import (
     validate_path_in_sandbox,
     validate_output_dir,
 )
-
-__version__ = "0.2.8"
+from .version import __version__
 __all__ = [
+    "__version__",
     "BrowserDriver",
     "BrowserServer",
     "InteractiveRunner",

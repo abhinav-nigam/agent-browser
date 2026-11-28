@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_browser.utils import (
+from browser_director.utils import (
     clear_logs,
     clear_state,
     format_assertion_result,
@@ -141,7 +141,7 @@ class TestPathValidation:
         outside = tmp_path / "outside.txt"
         outside.write_text("secret")
         
-        from agent_browser.utils import PathTraversalError
+        from browser_director.utils import PathTraversalError
         with pytest.raises(PathTraversalError):
             validate_path_in_sandbox(outside, sandbox)
 
@@ -161,7 +161,7 @@ class TestPathValidation:
         assert result == out.resolve()
 
     def test_validate_output_dir_escapes(self, tmp_path):
-        from agent_browser.utils import PathTraversalError
+        from browser_director.utils import PathTraversalError
         cwd = tmp_path / "project"
         cwd.mkdir()
         out = tmp_path / "other_place"

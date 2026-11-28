@@ -1,7 +1,7 @@
 """Tests for BrowserDriver class."""
 
 
-from agent_browser.driver import BrowserDriver, HELP_TEXT
+from browser_director.driver import BrowserDriver, HELP_TEXT
 
 
 class TestBrowserDriverInit:

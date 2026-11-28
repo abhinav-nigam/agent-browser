@@ -1,4 +1,4 @@
-"""Command-line interface for the agent-browser package."""
+"""Command-line interface for browser-director."""
 
 import argparse
 import io
@@ -8,6 +8,7 @@ from typing import Optional, Sequence
 
 from .driver import BrowserDriver
 from .interactive import InteractiveRunner
+from .legacy import warn_if_legacy_command
 from .utils import configure_windows_console
 
 DEFAULT_URL = "http://localhost:8080"
@@ -29,8 +30,8 @@ def _derive_status_label(result: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="agent-browser",
-        description="Control a Playwright browser via CLI or interactive runner.",
+        prog="browser-director",
+        description="Operate a browser from the CLI, or run `browser-director mcp` for the MCP server.",
     )
     parser.add_argument(
         "--session",
@@ -90,6 +91,13 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Seconds to wait for a response (defaults to IPC timeout).",
+    )
+
+    mcp_parser = subparsers.add_parser("mcp", help="Run the MCP server (stdio by default).")
+    mcp_parser.add_argument(
+        "mcp_args",
+        nargs=argparse.REMAINDER,
+        help="Arguments forwarded to the MCP server, such as --allow-private.",
     )
 
     return parser
@@ -152,7 +160,7 @@ def run_stop(args: argparse.Namespace) -> None:
 def run_cmd(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     cmd_text = " ".join(args.cmd_args).strip()
     if not cmd_text:
-        parser.error("cmd requires a command string (e.g., agent-browser cmd screenshot home)")
+        parser.error("cmd requires a command string (e.g., browser-director cmd screenshot home)")
 
     driver = BrowserDriver(session_id=args.session, output_dir=args.output_dir)
     result = driver.send_command(cmd_text, timeout=args.timeout)
@@ -164,10 +172,19 @@ def run_cmd(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    warn_if_legacy_command()
     configure_windows_console()
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    if args.command == "mcp":
+        from .mcp import run_server
+
+        forwarded = list(args.mcp_args)
+        if forwarded and forwarded[0] == "--":
+            forwarded = forwarded[1:]
+        run_server(forwarded)
+        return 0
     if args.command == "start":
         run_start(args)
         return 0

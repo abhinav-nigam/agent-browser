@@ -1,19 +1,24 @@
 """
 Post-production tools for the Cinematic Engine.
 
-Provides fast utility tools for video/audio inspection and stock music.
-For video processing (merging, converting, effects), use ffmpeg directly
-via shell commands - this avoids MCP timeout issues with long operations.
+Provides fast utility tools for video/audio inspection and stock music,
+plus ``render_demo`` for the common recording-plus-voiceover export.
+Ken Burns, titles, and multi-clip timelines stay as ffmpeg commands from
+``check_environment`` so a long encode does not sit inside an MCP call.
 """
 
 from __future__ import annotations
 
 import asyncio
 import os
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from ..results import ToolResult
+from ..utils import PathTraversalError, validate_path
 
 try:
     import aiohttp
@@ -73,7 +78,7 @@ class PostProductionMixin:
             await process.wait()
             raise
 
-    async def check_environment(self) -> Dict[str, Any]:
+    async def check_environment(self) -> ToolResult:
         """
         [Cinematic Engine] Check environment and get workflow guide.
 
@@ -267,7 +272,8 @@ class PostProductionMixin:
             "Recommended voices: H2JKG8QcEaH9iUMauArc (Abhinav - warm), qr9D67rNgxf5xNgv46nx (Tarun - expressive)",
             "For Ken Burns videos: use screenshot(quality='full') to prevent compression artifacts",
             "Default screenshot(quality='optimized') resizes to 2000px max - good for debugging, bad for video",
-            "Use ffmpeg via shell for post-production (avoids MCP timeout issues)",
+            "Use render_demo() to mux a recording with voiceover and optional music",
+            "Use ffmpeg via shell for Ken Burns, titles, and multi-clip edits (those exceed a comfortable MCP call)",
             "For WebM to MP4: ffmpeg -i input.webm -c:v libx264 -preset fast output.mp4",
             "Keep background music at 10-15% volume (volume=0.15 in ffmpeg)",
             "Use -c:v copy when possible to skip re-encoding (much faster)",
@@ -298,7 +304,7 @@ class PostProductionMixin:
             },
         }
 
-    async def get_video_duration(self, path: str) -> Dict[str, Any]:
+    async def get_video_duration(self, path: str) -> ToolResult:
         """
         [Cinematic Engine] Get the duration of a video file.
 
@@ -373,7 +379,7 @@ class PostProductionMixin:
         max_duration: Optional[int] = None,
         limit: int = 10,
         client_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine] Search for royalty-free stock music from Jamendo.
 
@@ -537,7 +543,7 @@ class PostProductionMixin:
         url: str,
         output: Optional[str] = None,
         filename: Optional[str] = None,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine] Download a stock music track.
 
@@ -622,3 +628,119 @@ class PostProductionMixin:
             return {"success": False, "message": f"Network error: {exc}"}
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": f"Download failed: {exc}"}
+
+    async def render_demo(
+        self,
+        video: str,
+        output: str,
+        voiceover: Optional[str] = None,
+        music: Optional[str] = None,
+        music_volume: float = 0.15,
+    ) -> ToolResult:
+        """
+        [Cinematic Engine] Export a narrated demo as an MP4.
+
+        Muxes a recording with an optional voiceover and optional background
+        music. This is the common last step after start_recording and
+        generate_voiceover. Ken Burns, titles, and multi-clip timelines are
+        not done here; check_environment() returns those ffmpeg commands.
+
+        The encode is capped at 120 seconds. On timeout the response includes
+        the ffmpeg command so the agent can finish it in a shell.
+
+        Args:
+            video: Path to the recording (webm or mp4), inside the working directory.
+            output: Path of the MP4 to write, inside the working directory.
+            voiceover: Optional narration audio (mp3 or wav).
+            music: Optional background music file.
+            music_volume: Music level from 0 to 1. Default 0.15.
+        """
+
+        if not 0 <= music_volume <= 1:
+            return {"success": False, "message": "music_volume must be between 0 and 1"}
+
+        ffmpeg_path = shutil.which("ffmpeg")
+        if not ffmpeg_path:
+            return {
+                "success": False,
+                "message": "ffmpeg is not installed. Install ffmpeg, or run the command in data.command yourself.",
+            }
+
+        try:
+            video_path = validate_path(video)
+            output_path = validate_path(output)
+            voice_path = validate_path(voiceover) if voiceover else None
+            music_path = validate_path(music) if music else None
+        except PathTraversalError as exc:
+            return {"success": False, "message": str(exc)}
+
+        if not video_path.exists():
+            return {"success": False, "message": f"Video file not found: {video}"}
+        if voice_path is not None and not voice_path.exists():
+            return {"success": False, "message": f"Voiceover file not found: {voiceover}"}
+        if music_path is not None and not music_path.exists():
+            return {"success": False, "message": f"Music file not found: {music}"}
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd: List[str] = [ffmpeg_path, "-y", "-i", str(video_path)]
+        if voice_path is not None:
+            cmd.extend(["-i", str(voice_path)])
+        if music_path is not None:
+            cmd.extend(["-i", str(music_path)])
+
+        if music_path is not None and voice_path is not None:
+            volume = f"{music_volume:.3f}"
+            cmd.extend(
+                [
+                    "-filter_complex",
+                    f"[1:a]volume=1.0[voice];[2:a]volume={volume}[music];"
+                    "[voice][music]amix=inputs=2:duration=first[aout]",
+                    "-map",
+                    "0:v",
+                    "-map",
+                    "[aout]",
+                ]
+            )
+        elif music_path is not None:
+            volume = f"{music_volume:.3f}"
+            cmd.extend(
+                [
+                    "-filter_complex",
+                    f"[1:a]volume={volume}[aout]",
+                    "-map",
+                    "0:v",
+                    "-map",
+                    "[aout]",
+                ]
+            )
+        elif voice_path is not None:
+            cmd.extend(["-map", "0:v", "-map", "1:a", "-shortest"])
+
+        cmd.extend(["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", str(output_path)])
+        command = shlex.join(cmd)
+
+        try:
+            return_code, _stdout, stderr = await self._run_ffmpeg_async(cmd, timeout_sec=120)
+        except asyncio.TimeoutError:
+            return {
+                "success": False,
+                "message": "render_demo timed out after 120s. Run data.command in a shell to finish the export.",
+                "data": {"command": command, "output": str(output_path)},
+            }
+        except Exception as exc:  # pylint: disable=broad-except
+            return {"success": False, "message": f"ffmpeg failed to start: {exc}", "data": {"command": command}}
+
+        if return_code != 0 or not output_path.exists():
+            tail = stderr.strip().splitlines()[-8:]
+            return {
+                "success": False,
+                "message": "ffmpeg failed: " + " | ".join(tail),
+                "data": {"command": command},
+            }
+
+        return {
+            "success": True,
+            "message": f"Exported narrated demo to {output_path.name}",
+            "data": {"path": str(output_path.resolve()), "command": command},
+        }

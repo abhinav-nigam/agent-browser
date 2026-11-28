@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.abhinav-nigam/browser-director",
+  "title": "Browser Director",
+  "description": "Operate a site, then direct a narrated demo from one MCP server.",
+  "version": "0.3.0",
+  "websiteUrl": "https://github.com/abhinav-nigam/agent-browser",
+  "repository": {
+    "url": "https://github.com/abhinav-nigam/agent-browser",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "browser-director",
+      "version": "0.3.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

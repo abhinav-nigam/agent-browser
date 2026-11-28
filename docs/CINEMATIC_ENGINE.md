@@ -57,10 +57,10 @@ And gets a polished marketing video with cursor animation, smooth movement, came
 **Dependency Strategy:**
 ```bash
 # Core testing - no video dependencies
-pip install ai-agent-browser
+pip install browser-director
 
 # Video production - adds TTS clients
-pip install ai-agent-browser[video]
+pip install "browser-director[video]"
 ```
 
 | Dependency | Type | When Loaded |

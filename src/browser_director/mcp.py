@@ -1,7 +1,7 @@
 """
-MCP server entrypoint for agent-browser.
+MCP server entrypoint for browser-director.
 
-Provides a set of browser automation tools exposed through FastMCP, with
+Exposes browser control and narrated-demo tools through MCPServer, with
 defensive URL validation and lightweight logging of console and network events.
 """
 
@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 
 import aiohttp
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from playwright.async_api import (
     Browser,
     BrowserContext,
@@ -31,7 +31,11 @@ from playwright.async_api import (
 )
 
 from .cinematic import CinematicMixin
+from .legacy import warn_if_legacy_command
+from .registry import EFFECT, READ, READ_NET, WRITE, WRITE_NET, register
+from .results import ToolResult
 from .utils import sanitize_filename, validate_path, resize_screenshot_if_needed
+from .version import __version__
 
 LOGGER = logging.getLogger(__name__)
 
@@ -152,14 +156,21 @@ class URLValidator:
 
 class BrowserServer(CinematicMixin):
     """
-    FastMCP server wrapper exposing browser automation tools.
+    MCP server wrapper exposing browser control and demo-direction tools.
 
     Inherits from CinematicMixin to provide video production capabilities.
     """
 
     def __init__(self, name: str) -> None:
         self.name = name
-        self.server = FastMCP(name)
+        self.server = MCPServer(
+            name,
+            version=__version__,
+            instructions=(
+                "Browser Director operates a website and then directs a narrated "
+                "demo of it (spotlight, camera, voiceover, cursor) from this server."
+            ),
+        )
         self.playwright: Optional[Any] = None
         self.browser: Optional[Browser] = None
         self.context: Optional[BrowserContext] = None
@@ -188,78 +199,80 @@ class BrowserServer(CinematicMixin):
 
     def _register_tools(self) -> None:
         """
-        Register tool methods with the FastMCP server.
+        Register tool methods with the MCP server.
         """
 
+        reg = self.server
+
         # Navigation
-        self.server.tool()(self.goto)
-        self.server.tool()(self.back)
-        self.server.tool()(self.forward)
-        self.server.tool()(self.reload)
-        self.server.tool()(self.get_url)
+        register(reg, self.goto, annotations=WRITE_NET)
+        register(reg, self.back, annotations=WRITE_NET)
+        register(reg, self.forward, annotations=WRITE_NET)
+        register(reg, self.reload, annotations=WRITE_NET)
+        register(reg, self.get_url, annotations=READ)
 
         # Interactions
-        self.server.tool()(self.click)
-        self.server.tool()(self.click_nth)
-        self.server.tool()(self.fill)
-        self.server.tool(name="type")(self.type_text)
-        self.server.tool()(self.select)
-        self.server.tool()(self.hover)
-        self.server.tool()(self.focus)
-        self.server.tool()(self.press)
-        self.server.tool()(self.upload)
+        register(reg, self.click, annotations=WRITE)
+        register(reg, self.click_nth, annotations=WRITE)
+        register(reg, self.fill, annotations=WRITE)
+        register(reg, self.type_text, name="type", annotations=WRITE)
+        register(reg, self.select, annotations=WRITE)
+        register(reg, self.hover, annotations=WRITE)
+        register(reg, self.focus, annotations=WRITE)
+        register(reg, self.press, annotations=WRITE)
+        register(reg, self.upload, annotations=WRITE)
 
         # Waiting
-        self.server.tool()(self.wait)
-        self.server.tool()(self.wait_for)
-        self.server.tool()(self.wait_for_text)
-        self.server.tool()(self.wait_for_url)
-        self.server.tool()(self.wait_for_load_state)
+        register(reg, self.wait, annotations=READ)
+        register(reg, self.wait_for, annotations=READ)
+        register(reg, self.wait_for_text, annotations=READ)
+        register(reg, self.wait_for_url, annotations=READ)
+        register(reg, self.wait_for_load_state, annotations=READ)
 
-        # Data extraction
-        self.server.tool()(self.screenshot)
-        self.server.tool()(self.text)
-        self.server.tool()(self.value)
-        self.server.tool()(self.attr)
-        self.server.tool()(self.count)
-        self.server.tool()(self.evaluate)
+        # Data extraction. screenshot writes a file; evaluate runs arbitrary JS.
+        register(reg, self.screenshot, annotations=EFFECT)
+        register(reg, self.text, annotations=READ)
+        register(reg, self.value, annotations=READ)
+        register(reg, self.attr, annotations=READ)
+        register(reg, self.count, annotations=READ)
+        register(reg, self.evaluate, annotations=WRITE_NET)
 
         # Assertions
-        self.server.tool()(self.assert_visible)
-        self.server.tool()(self.assert_text)
-        self.server.tool()(self.assert_url)
+        register(reg, self.assert_visible, annotations=READ)
+        register(reg, self.assert_text, annotations=READ)
+        register(reg, self.assert_url, annotations=READ)
 
         # Page state
-        self.server.tool()(self.scroll)
-        self.server.tool()(self.viewport)
-        self.server.tool()(self.cookies)
-        self.server.tool()(self.storage)
-        self.server.tool()(self.clear)
+        register(reg, self.scroll, annotations=WRITE)
+        register(reg, self.viewport, annotations=WRITE)
+        register(reg, self.cookies, annotations=READ)
+        register(reg, self.storage, annotations=READ)
+        register(reg, self.clear, annotations=WRITE)
 
         # Debugging
-        self.server.tool()(self.console)
-        self.server.tool()(self.network)
-        self.server.tool()(self.dialog)
+        register(reg, self.console, annotations=READ)
+        register(reg, self.network, annotations=READ)
+        register(reg, self.dialog, annotations=WRITE)
 
         # Agent utilities (call get_agent_guide first for full documentation)
-        self.server.tool()(self.get_agent_guide)
-        self.server.tool()(self.browser_status)
-        self.server.tool()(self.check_local_port)
-        self.server.tool()(self.page_state)
-        self.server.tool()(self.find_elements)
-        self.server.tool()(self.suggest_next_actions)
-        self.server.tool()(self.validate_selector)
+        register(reg, self.get_agent_guide, annotations=READ)
+        register(reg, self.browser_status, annotations=READ)
+        register(reg, self.check_local_port, annotations=READ_NET)
+        register(reg, self.page_state, annotations=READ)
+        register(reg, self.find_elements, annotations=READ)
+        register(reg, self.suggest_next_actions, annotations=READ)
+        register(reg, self.validate_selector, annotations=READ)
 
         # Perception tools (for reading page content)
-        self.server.tool()(self.get_page_markdown)
-        self.server.tool()(self.get_accessibility_tree)
-        self.server.tool()(self.find_relative)
+        register(reg, self.get_page_markdown, annotations=READ)
+        register(reg, self.get_accessibility_tree, annotations=READ)
+        register(reg, self.find_relative, annotations=READ)
 
         # Advanced tools
-        self.server.tool()(self.wait_for_change)
-        self.server.tool()(self.highlight)
-        self.server.tool()(self.mock_network)
-        self.server.tool()(self.clear_mocks)
+        register(reg, self.wait_for_change, annotations=READ)
+        register(reg, self.highlight, annotations=EFFECT)
+        register(reg, self.mock_network, annotations=WRITE)
+        register(reg, self.clear_mocks, annotations=EFFECT)
 
         # Cinematic Engine tools (from CinematicMixin)
         self._register_cinematic_tools(self.server)
@@ -492,7 +505,7 @@ class BrowserServer(CinematicMixin):
         # request.failure is a property in Playwright async API
         self._record_network(request, None, failure=request.failure)
 
-    async def goto(self, url: str) -> Dict[str, Any]:
+    async def goto(self, url: str) -> ToolResult:
         """
         [Agent Browser] Navigate to a URL. Validates URL for security (blocks private IPs by default).
         Waits for 'domcontentloaded' event. Use --allow-private flag to access localhost.
@@ -509,7 +522,7 @@ class BrowserServer(CinematicMixin):
             LOGGER.exception("Navigation failed")
             return {"success": False, "message": str(exc)}
 
-    async def click(self, selector: str) -> Dict[str, Any]:
+    async def click(self, selector: str) -> ToolResult:
         """
         [Agent Browser] Click an element matching the selector.
         Supports Playwright selectors: css, text='...', xpath=..., :has-text().
@@ -524,7 +537,7 @@ class BrowserServer(CinematicMixin):
             return {"success": True, "message": f"Clicked {selector}"}
         except Exception as exc:  # pylint: disable=broad-except
             error_msg = str(exc)
-            result: Dict[str, Any] = {"success": False, "message": error_msg}
+            result: ToolResult = {"success": False, "message": error_msg}
 
             # Try to find similar elements for helpful hints
             try:
@@ -539,7 +552,7 @@ class BrowserServer(CinematicMixin):
 
             return result
 
-    async def click_nth(self, selector: str, index: int) -> Dict[str, Any]:
+    async def click_nth(self, selector: str, index: int) -> ToolResult:
         """
         [Agent Browser] Click the nth element matching a selector (0-indexed).
         Use when multiple elements match and you need a specific one (e.g., 2nd button).
@@ -558,7 +571,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def fill(self, selector: str, value: str) -> Dict[str, Any]:
+    async def fill(self, selector: str, value: str) -> ToolResult:
         """
         [Agent Browser] Clear and fill a form field with the given value.
         Clears existing content before typing. Auto-waits for element.
@@ -572,7 +585,7 @@ class BrowserServer(CinematicMixin):
             return {"success": True, "message": f"Filled {selector}"}
         except Exception as exc:  # pylint: disable=broad-except
             error_msg = str(exc)
-            result: Dict[str, Any] = {"success": False, "message": error_msg}
+            result: ToolResult = {"success": False, "message": error_msg}
 
             # Try to find similar elements for helpful hints
             try:
@@ -587,7 +600,7 @@ class BrowserServer(CinematicMixin):
 
             return result
 
-    async def type_text(self, selector: str, text: str) -> Dict[str, Any]:
+    async def type_text(self, selector: str, text: str) -> ToolResult:
         """
         [Agent Browser] Type text character by character with key events.
         Slower than 'fill' but triggers JS keydown/keyup handlers.
@@ -602,7 +615,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def select(self, selector: str, value: str) -> Dict[str, Any]:
+    async def select(self, selector: str, value: str) -> ToolResult:
         """
         [Agent Browser] Select an option in a <select> dropdown by its value attribute.
         The value must match the 'value' attr of an <option>, not the visible text.
@@ -617,7 +630,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def hover(self, selector: str) -> Dict[str, Any]:
+    async def hover(self, selector: str) -> ToolResult:
         """
         [Agent Browser] Hover the mouse over an element to trigger hover states.
         Use for dropdown menus, tooltips, or elements that appear on hover.
@@ -632,7 +645,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def focus(self, selector: str) -> Dict[str, Any]:
+    async def focus(self, selector: str) -> ToolResult:
         """
         [Agent Browser] Set keyboard focus on an element without clicking.
         Use for form fields before typing, or to trigger focus-based JS events.
@@ -647,7 +660,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def back(self) -> Dict[str, Any]:
+    async def back(self) -> ToolResult:
         """
         [Agent Browser] Navigate back in browser history (like clicking Back button).
         Waits for page load. Use get_url() after to verify the destination.
@@ -661,7 +674,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def forward(self) -> Dict[str, Any]:
+    async def forward(self) -> ToolResult:
         """
         [Agent Browser] Navigate forward in browser history (like clicking Forward button).
         Only works if you previously navigated back. Waits for page load.
@@ -675,7 +688,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def scroll(self, direction: str) -> Dict[str, Any]:
+    async def scroll(self, direction: str) -> ToolResult:
         """
         [Agent Browser] Scroll the page in a direction: 'up', 'down', 'top', 'bottom'.
         Use to reveal elements below the fold or trigger lazy-loading content.
@@ -700,7 +713,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def wait(self, duration_ms: int = 1000) -> Dict[str, Any]:
+    async def wait(self, duration_ms: int = 1000) -> ToolResult:
         """
         [Agent Browser] Hard wait for a duration in milliseconds.
         Avoid when possible - prefer wait_for, wait_for_text, or wait_for_url.
@@ -722,7 +735,7 @@ class BrowserServer(CinematicMixin):
         name: Optional[str] = None,
         full_page: bool = True,
         quality: str = "optimized",
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Agent Browser] Take a screenshot (PNG).
 
@@ -764,7 +777,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def evaluate(self, script: str) -> Dict[str, Any]:
+    async def evaluate(self, script: str) -> ToolResult:
         """
         [Agent Browser] Execute JavaScript in the browser context and return the result.
         NOTE: This runs raw JS, NOT Playwright selectors. Use document.querySelector(), not text=.
@@ -779,7 +792,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def get_url(self) -> Dict[str, Any]:
+    async def get_url(self) -> ToolResult:
         """
         [Agent Browser] Get the current page URL.
         Returns {success: true, data: {url: '...'}}.
@@ -789,7 +802,7 @@ class BrowserServer(CinematicMixin):
             page = await self._ensure_page()
             return {"success": True, "message": "Current URL", "data": {"url": page.url}}
 
-    async def upload(self, selector: str, file_path: str) -> Dict[str, Any]:
+    async def upload(self, selector: str, file_path: str) -> ToolResult:
         """
         [Agent Browser] Upload a file to an <input type="file"> element.
         file_path must be an absolute path to an existing file on the local system.
@@ -805,7 +818,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def cookies(self) -> Dict[str, Any]:
+    async def cookies(self) -> ToolResult:
         """
         [Agent Browser] Get all cookies for the current browser context.
         Returns data.cookies array with name, value, domain, path, expires, etc.
@@ -821,7 +834,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def storage(self) -> Dict[str, Any]:
+    async def storage(self) -> ToolResult:
         """
         [Agent Browser] Get localStorage contents as JSON string.
         Returns data.storage. Use JSON.parse() on result to access individual keys.
@@ -836,7 +849,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def console(self) -> Dict[str, Any]:
+    async def console(self) -> ToolResult:
         """
         [Agent Browser] Get browser console log entries (errors, warnings, logs).
         Returns data.entries array with type, text, location. Max 200 entries retained.
@@ -850,7 +863,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def network(self) -> Dict[str, Any]:
+    async def network(self) -> ToolResult:
         """
         [Agent Browser] Get network request log (API calls, resource loads, failures).
         Returns data.entries array with method, url, status, failure. Max 200 entries.
@@ -866,7 +879,7 @@ class BrowserServer(CinematicMixin):
 
     # ========== NEW TOOLS ==========
 
-    async def wait_for(self, selector: str, timeout_ms: int = 10000) -> Dict[str, Any]:
+    async def wait_for(self, selector: str, timeout_ms: int = 10000) -> ToolResult:
         """
         [Agent Browser] Wait for an element to appear in the DOM.
         Use after actions that load dynamic content. Most interaction tools auto-wait,
@@ -881,7 +894,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def wait_for_text(self, text: str, timeout_ms: int = 10000) -> Dict[str, Any]:
+    async def wait_for_text(self, text: str, timeout_ms: int = 10000) -> ToolResult:
         """
         [Agent Browser] Wait for specific text to appear anywhere on the page.
         Use after actions that trigger dynamic content (e.g., "Loading complete", "Success").
@@ -896,7 +909,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def text(self, selector: str) -> Dict[str, Any]:
+    async def text(self, selector: str) -> ToolResult:
         """
         [Agent Browser] Get the text content of an element.
         Returns the first matching element's textContent. Useful for verification.
@@ -911,7 +924,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def value(self, selector: str) -> Dict[str, Any]:
+    async def value(self, selector: str) -> ToolResult:
         """
         [Agent Browser] Get the current value of an input, textarea, or select element.
         Use to verify form state or read user input. Returns data.value.
@@ -926,7 +939,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def attr(self, selector: str, attribute: str) -> Dict[str, Any]:
+    async def attr(self, selector: str, attribute: str) -> ToolResult:
         """
         [Agent Browser] Get an HTML attribute value from an element.
         Common attributes: href, src, class, data-*, aria-*, disabled.
@@ -942,7 +955,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def count(self, selector: str) -> Dict[str, Any]:
+    async def count(self, selector: str) -> ToolResult:
         """
         [Agent Browser] Count how many elements match a selector (includes hidden).
         Use to verify list lengths, check if elements exist, or before click_nth().
@@ -957,7 +970,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def press(self, key: str) -> Dict[str, Any]:
+    async def press(self, key: str) -> ToolResult:
         """
         [Agent Browser] Press a keyboard key globally (not tied to an element).
         Common keys: Enter, Tab, Escape, ArrowDown, ArrowUp, Backspace, Delete.
@@ -972,7 +985,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def reload(self) -> Dict[str, Any]:
+    async def reload(self) -> ToolResult:
         """
         [Agent Browser] Reload/refresh the current page (like pressing F5).
         Waits for DOM content to load. Use to reset page state or retry after errors.
@@ -987,7 +1000,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def viewport(self, width: int, height: int) -> Dict[str, Any]:
+    async def viewport(self, width: int, height: int) -> ToolResult:
         """
         [Agent Browser] Resize the browser viewport to specific dimensions.
         Use to test responsive layouts. Common sizes: 1280x900 (desktop), 768x1024 (tablet), 375x667 (mobile).
@@ -1002,7 +1015,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def assert_visible(self, selector: str) -> Dict[str, Any]:
+    async def assert_visible(self, selector: str) -> ToolResult:
         """
         [Agent Browser] Check if an element is visible (never throws).
         Returns {success: true, data: {visible: true/false}} with [PASS]/[FAIL] in message.
@@ -1019,7 +1032,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def assert_text(self, selector: str, expected: str) -> Dict[str, Any]:
+    async def assert_text(self, selector: str, expected: str) -> ToolResult:
         """
         [Agent Browser] Check if an element contains expected text (substring match).
         Returns [PASS]/[FAIL] in message - never throws. Use for verification without breaking flow.
@@ -1059,7 +1072,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def clear(self) -> Dict[str, Any]:
+    async def clear(self) -> ToolResult:
         """
         [Agent Browser] Clear both localStorage and sessionStorage for the current origin.
         Use to reset app state, log out, or test fresh-user experience.
@@ -1074,7 +1087,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def dialog(self, action: str, prompt_text: str = "") -> Dict[str, Any]:
+    async def dialog(self, action: str, prompt_text: str = "") -> ToolResult:
         """
         [Agent Browser] Set up handler for JavaScript dialogs (alert, confirm, prompt).
         Call BEFORE the action that triggers the dialog. Actions: 'accept' or 'dismiss'.
@@ -1095,7 +1108,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def wait_for_url(self, pattern: str, timeout_ms: int = 10000) -> Dict[str, Any]:
+    async def wait_for_url(self, pattern: str, timeout_ms: int = 10000) -> ToolResult:
         """
         [Agent Browser] Wait for URL to contain a pattern (substring match).
         Use after form submissions, login flows, or redirects. E.g., wait_for_url('/dashboard').
@@ -1113,7 +1126,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def assert_url(self, pattern: str) -> Dict[str, Any]:
+    async def assert_url(self, pattern: str) -> ToolResult:
         """
         [Agent Browser] Check if current URL contains a pattern (substring match).
         Returns [PASS]/[FAIL] in message - never throws. Use for verification.
@@ -1130,7 +1143,7 @@ class BrowserServer(CinematicMixin):
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def wait_for_load_state(self, state: str = "networkidle") -> Dict[str, Any]:
+    async def wait_for_load_state(self, state: str = "networkidle") -> ToolResult:
         """
         [Agent Browser] Wait for page to reach a load state: 'load', 'domcontentloaded', 'networkidle'.
         'networkidle' waits until no network requests for 500ms - good for SPAs.
@@ -1153,7 +1166,7 @@ class BrowserServer(CinematicMixin):
 
     # ========== AGENT UTILITY TOOLS ==========
 
-    async def get_agent_guide(self, section: Optional[str] = None) -> Dict[str, Any]:
+    async def get_agent_guide(self, section: Optional[str] = None) -> ToolResult:
         """
         [Agent Browser] Get the AI agent quick reference guide.
         **CALL THIS FIRST** to understand how to use this browser automation tool effectively.
@@ -1317,7 +1330,7 @@ Use this to decide how aggressive to be with self-correction loops.
             }
         }
 
-    async def browser_status(self) -> Dict[str, Any]:
+    async def browser_status(self) -> ToolResult:
         """
         [Agent Browser] Get browser capabilities and current state.
         Call this at the start of a session to understand available features.
@@ -1390,7 +1403,7 @@ Use this to decide how aggressive to be with self-correction loops.
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def check_local_port(self, port: int, host: str = "localhost") -> Dict[str, Any]:
+    async def check_local_port(self, port: int, host: str = "localhost") -> ToolResult:
         """
         [Agent Browser] Check if a local service is running and responding.
         Use this before attempting to navigate to local apps to verify they're up.
@@ -1520,7 +1533,7 @@ Use this to decide how aggressive to be with self-correction loops.
                 "data": result,
             }
 
-    async def page_state(self, include_text: bool = False) -> Dict[str, Any]:
+    async def page_state(self, include_text: bool = False) -> ToolResult:
         """
         [Agent Browser] Get comprehensive current page state snapshot.
         Returns: URL, title, viewport size, visible interactable elements, and form fields.
@@ -1692,7 +1705,7 @@ Use this to decide how aggressive to be with self-correction loops.
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def find_elements(self, selector: str, include_hidden: bool = False) -> Dict[str, Any]:
+    async def find_elements(self, selector: str, include_hidden: bool = False) -> ToolResult:
         """
         [Agent Browser] Find elements matching a selector and return details about each.
         Useful for debugging selector issues or understanding page structure.
@@ -1815,12 +1828,12 @@ Use this to decide how aggressive to be with self-correction loops.
             if "strict mode violation" in error_msg.lower():
                 hints.append("Multiple elements match. Use click_nth or more specific selector")
 
-            result: Dict[str, Any] = {"success": False, "message": error_msg}
+            result: ToolResult = {"success": False, "message": error_msg}
             if hints:
                 result["hints"] = hints
             return result
 
-    async def suggest_next_actions(self) -> Dict[str, Any]:
+    async def suggest_next_actions(self) -> ToolResult:
         """
         [Agent Browser] Analyze current page and suggest relevant tools/actions.
         Use when stuck or unsure what to do next. Returns context-aware hints based on:
@@ -1972,7 +1985,7 @@ Use this to decide how aggressive to be with self-correction loops.
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def validate_selector(self, selector: str) -> Dict[str, Any]:
+    async def validate_selector(self, selector: str) -> ToolResult:
         """
         [Agent Browser] Validate a selector before using it in an action.
         Use to check if a selector matches elements and how many, preventing blind failures.
@@ -2056,7 +2069,7 @@ Use this to decide how aggressive to be with self-correction loops.
 
     # ========== PERCEPTION TOOLS ==========
 
-    async def get_page_markdown(self, selector: Optional[str] = None, max_length: int = 8000) -> Dict[str, Any]:
+    async def get_page_markdown(self, selector: Optional[str] = None, max_length: int = 8000) -> ToolResult:
         """
         [Agent Browser] Get page content as a structured markdown-like text.
         Use this to READ page content (articles, results, dashboards) - not just interactive elements.
@@ -2183,7 +2196,7 @@ Use this to decide how aggressive to be with self-correction loops.
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def get_accessibility_tree(self, selector: Optional[str] = None, max_length: int = 8000) -> Dict[str, Any]:
+    async def get_accessibility_tree(self, selector: Optional[str] = None, max_length: int = 8000) -> ToolResult:
         """
         [Agent Browser] Get the accessibility tree for the page or a specific element.
         Cleaner than DOM for understanding form structures and component purposes.
@@ -2231,7 +2244,7 @@ Use this to decide how aggressive to be with self-correction loops.
         direction: str,
         target: Optional[str] = None,
         max_distance: int = 500,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Agent Browser] Find an element spatially relative to an anchor element.
         Directions: 'above', 'below', 'left', 'right', 'nearest'.
@@ -2428,7 +2441,7 @@ Use this to decide how aggressive to be with self-correction loops.
         selector: str,
         attribute: Optional[str] = None,
         timeout_ms: int = 10000,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Agent Browser] Wait for an element's content or attribute to change.
         Use for SPAs that update DOM without navigation (loading states, live data).
@@ -2482,7 +2495,7 @@ Use this to decide how aggressive to be with self-correction loops.
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def highlight(self, selector: str, color: str = "red", duration_ms: int = 2000) -> Dict[str, Any]:
+    async def highlight(self, selector: str, color: str = "red", duration_ms: int = 2000) -> ToolResult:
         """
         [Agent Browser] Highlight an element with a colored border for visual debugging.
         Use before screenshot() to confirm you're targeting the correct element.
@@ -2535,7 +2548,7 @@ Use this to decide how aggressive to be with self-correction loops.
         response_body: str,
         status: int = 200,
         content_type: str = "application/json",
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Agent Browser] Mock network requests matching a URL pattern.
         Use for frontend isolation testing by intercepting and mocking API calls.
@@ -2572,7 +2585,7 @@ Use this to decide how aggressive to be with self-correction loops.
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": str(exc)}
 
-    async def clear_mocks(self) -> Dict[str, Any]:
+    async def clear_mocks(self) -> ToolResult:
         """
         [Agent Browser] Clear all network mocks set by mock_network().
         Call this to restore normal network behavior after testing.
@@ -2611,22 +2624,48 @@ Use this to decide how aggressive to be with self-correction loops.
 
 
 
-def main() -> None:
-    """
-    CLI entrypoint for running the MCP server.
-    """
+def build_server_parser() -> argparse.ArgumentParser:
+    """Arguments for ``browser-director-mcp`` and ``browser-director mcp``."""
 
-    parser = argparse.ArgumentParser(description="agent-browser MCP server")
+    parser = argparse.ArgumentParser(prog="browser-director-mcp", description="browser-director MCP server")
     parser.add_argument("--visible", action="store_true", help="Run the browser headed")
     parser.add_argument("--allow-private", action="store_true", help="Allow navigation to private IP ranges")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "streamable-http"),
+        default="stdio",
+        help="MCP transport. stdio is the default; streamable-http listens on localhost.",
+    )
+    parser.add_argument("--host", default="127.0.0.1", help="Bind address for streamable-http (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=8000, help="Port for streamable-http (default: 8000)")
+    return parser
+
+
+def run_server(argv: Optional[List[str]] = None) -> None:
+    """
+    Start the MCP server. ``argv`` is the argument list without the program name.
+    """
+
+    parser = build_server_parser()
+    args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO)
 
-    server = BrowserServer("agent-browser")
+    server = BrowserServer("browser-director")
     # Configure but don't start - lazy init on first tool call
     server.configure(allow_private=args.allow_private, headless=not args.visible)
-    server.server.run()
+    if args.transport == "stdio":
+        server.server.run("stdio")
+        return
+    # Localhost only unless the operator overrides --host. There is no auth on this port.
+    server.server.run("streamable-http", host=args.host, port=args.port)
+
+
+def main() -> None:
+    """CLI entrypoint for ``browser-director-mcp``."""
+
+    warn_if_legacy_command()
+    run_server()
 
 
 if __name__ == "__main__":

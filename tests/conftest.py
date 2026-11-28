@@ -1,11 +1,8 @@
 """Pytest configuration for agent-browser tests."""
 
-import asyncio
-import pytest
 import pytest_asyncio
-from typing import Generator
 
-from agent_browser.mcp import BrowserServer
+from browser_director.mcp import BrowserServer
 
 
 # Global cache for the shared browser (avoids event loop issues)

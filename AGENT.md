@@ -1,6 +1,8 @@
-# Agent Browser - AI Agent Quick Reference
+# Browser Director — AI agent quick reference
 
-> **For AI agents only.** This file contains concise, functional information for automated browser control.
+> **For AI agents only.** The product is browser-director. The repository is still `abhinav-nigam/agent-browser`. Install with `pip install browser-director` and run `browser-director-mcp`. `render_demo` muxes a recording and a voiceover; longer edits stay as ffmpeg commands from `check_environment`.
+
+This file contains concise, functional information for automated browser control.
 
 ## First Steps (Start Here!)
 
@@ -134,7 +136,7 @@ You do NOT need to call `wait_for` before `click` or `fill`. Only use explicit w
 - `mock_network(url_pattern, response_body, status?, content_type?)` - Mock API calls for frontend testing
 - `clear_mocks()` - Clear all network mocks
 
-### Cinematic Engine - Video Production (requires `pip install ai-agent-browser[video]`)
+### Cinematic Engine - Video Production (requires `pip install "browser-director[video]"`)
 
 **Phase 1: Voice & Timing**
 - `generate_voiceover(text, provider?, voice?, speed?, stability?, similarity_boost?, style?, use_speaker_boost?)` - Generate TTS audio using OpenAI or ElevenLabs. Cached to avoid redundant API calls.
@@ -518,7 +520,7 @@ By default, private IPs (localhost, 127.0.0.1, 192.168.x.x, etc.) are **blocked*
 
 To test local apps, the server must be started with `--allow-private`:
 ```
-agent-browser-mcp --allow-private
+browser-director-mcp --allow-private
 ```
 
 Check `browser_status()` to verify if private access is enabled.

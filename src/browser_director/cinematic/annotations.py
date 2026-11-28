@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Dict, Optional, TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
+from ..results import ToolResult
 
 from .scripts import ANNOTATION_SCRIPT, HIGHLIGHT_SCRIPT
 
@@ -39,7 +40,7 @@ class AnnotationMixin:
         position: str = "above",
         style: str = "light",
         duration_ms: int = 0,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine - PHASE 2] Add a floating text annotation to the video.
 
@@ -66,7 +67,7 @@ class AnnotationMixin:
                 await page.evaluate(ANNOTATION_SCRIPT)
 
                 # Calculate position
-                x, y = 100, 100  # Default position
+                x, y = 100.0, 100.0  # Default position
 
                 if target:
                     try:
@@ -118,7 +119,7 @@ class AnnotationMixin:
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": f"Failed to add annotation: {exc}"}
 
-    async def clear_annotations(self) -> Dict[str, Any]:
+    async def clear_annotations(self) -> ToolResult:
         """
         [Cinematic Engine] Remove all annotations from the page.
 
@@ -147,7 +148,7 @@ class AnnotationMixin:
         color: str = "#3b82f6",
         pulse_ms: int = 1500,
         dim_opacity: float = 0.5,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine - PHASE 2] Create cinematic spotlight/highlight effects.
 
@@ -213,15 +214,15 @@ class AnnotationMixin:
 
                 # Apply the requested effect using rect-based functions
                 if style == "ring":
-                    success = await page.evaluate(
+                    await page.evaluate(
                         f"window.__agentHighlight.ringWithRect({rect_json}, '{color}', {pulse_ms})"
                     )
                 elif style == "spotlight":
-                    success = await page.evaluate(
+                    await page.evaluate(
                         f"window.__agentHighlight.spotlightWithRect({rect_json}, {dim_opacity})"
                     )
                 elif style == "focus":
-                    success = await page.evaluate(
+                    await page.evaluate(
                         f"window.__agentHighlight.focusWithRect({rect_json}, '{color}', {dim_opacity}, {pulse_ms})"
                     )
                 else:
@@ -244,7 +245,7 @@ class AnnotationMixin:
         except Exception as exc:  # pylint: disable=broad-except
             return {"success": False, "message": f"Failed to highlight: {exc}"}
 
-    async def clear_spotlight(self) -> Dict[str, Any]:
+    async def clear_spotlight(self) -> ToolResult:
         """
         [Cinematic Engine] Remove all spotlight/highlight effects from the page.
 

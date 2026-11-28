@@ -43,7 +43,7 @@ from .utils import (
 )
 
 HELP_TEXT = """
-agent-browser - Browser automation for AI agents
+browser-director - operate a site, then direct a narrated demo
 
 BROWSER CONTROL
   start <url> [--visible]   Start browser (blocks - run in separate terminal)
@@ -806,7 +806,7 @@ class BrowserDriver:
         state = get_state(self.session_id)
         if not state.get("running"):
             print("Browser: NOT RUNNING")
-            print("\nTo start: agent-browser start <url>")
+            print("\nTo start: browser-director start <url>")
             return False
 
         pid = state.get("pid") or get_browser_pid(self.session_id)
@@ -814,7 +814,7 @@ class BrowserDriver:
             print("Browser: CRASHED (process not found)")
             print(f"Last known PID: {pid}")
             clear_state(self.session_id)
-            print("\nTo restart: agent-browser start <url>")
+            print("\nTo restart: browser-director start <url>")
             return False
 
         print(f"Browser: CHECKING (PID: {pid})...")

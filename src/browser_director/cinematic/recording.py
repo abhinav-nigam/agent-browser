@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any, Dict, Optional, TYPE_CHECKING
+from typing import Any, Optional, TYPE_CHECKING
+from ..results import ToolResult
 
 from .scripts import CURSOR_SCRIPT
 
@@ -51,6 +53,10 @@ class RecordingMixin:
     context: Optional["BrowserContext"]
     page: Optional["Page"]
     headless: bool
+    # Implemented on BrowserServer. Declared here so the mixin type-checks on its own.
+    start: Callable[..., Awaitable[None]]
+    _handle_console: Callable[..., Any]
+    _handle_request_finished: Callable[..., Any]
 
     async def _inject_cursor(self) -> None:
         """Inject the virtual cursor overlay into the page."""
@@ -97,7 +103,7 @@ class RecordingMixin:
         filename: str = "recording",
         width: int = 1920,
         height: int = 1080,
-    ) -> Dict[str, Any]:
+    ) -> ToolResult:
         """
         [Cinematic Engine - PHASE 2] Start video recording of the browser.
 
@@ -161,8 +167,9 @@ class RecordingMixin:
                     self.page = None
 
                 # Ensure browser is started
-                if not self.browser:
+                if self.browser is None:
                     await self.start(headless=self.headless)
+                assert self.browser is not None
 
                 # Create new context with video recording
                 self.context = await self.browser.new_context(
@@ -174,9 +181,11 @@ class RecordingMixin:
                 # Create new page
                 self.page = await self.context.new_page()
 
-                # Re-attach event handlers
-                self.context.on("console", self._handle_console)
-                self.context.on(
+                # Re-attach event handlers. Playwright overloads `on` by event name;
+                # the mixin only knows the callbacks as callables.
+                events: Any = self.context
+                events.on("console", self._handle_console)
+                events.on(
                     "requestfinished",
                     lambda req: asyncio.create_task(self._handle_request_finished(req)),
                 )
@@ -208,7 +217,7 @@ class RecordingMixin:
             self._recording = False
             return {"success": False, "message": f"Failed to start recording: {exc}"}
 
-    async def stop_recording(self) -> Dict[str, Any]:
+    async def stop_recording(self) -> ToolResult:
         """
         [Cinematic Engine] Stop video recording and return the video file path.
 
@@ -244,7 +253,8 @@ class RecordingMixin:
                 video_path = await video.path()
 
                 # Close the context to finalize the video
-                await self.context.close()
+                if self.context is not None:
+                    await self.context.close()
                 self.context = None
                 self.page = None
 
@@ -274,7 +284,7 @@ class RecordingMixin:
             self._recording = False
             return {"success": False, "message": f"Failed to stop recording: {exc}"}
 
-    async def recording_status(self) -> Dict[str, Any]:
+    async def recording_status(self) -> ToolResult:
         """
         [Cinematic Engine] Get current recording status.
 
