@@ -2,44 +2,50 @@
 
 <!-- mcp-name: io.github.abhinav-nigam/browser-director -->
 
-The browser MCP server that lets an agent operate a site and then direct a narrated demo of it — spotlight, camera zoom, voiceover, and cursor — from one server.
+[![PyPI](https://img.shields.io/pypi/v/browser-director.svg)](https://pypi.org/project/browser-director/)
+[![CI](https://github.com/abhinav-nigam/agent-browser/actions/workflows/ci.yml/badge.svg)](https://github.com/abhinav-nigam/agent-browser/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
+<img src="docs/brand/logo.svg" alt="browser-director" width="320">
+
+Pick this over [Playwright MCP](https://github.com/microsoft/playwright-mcp) or [Vercel agent-browser](https://github.com/vercel-labs/agent-browser) when the agent should both operate the site and direct a narrated demo of it — spotlight, zoom, voiceover, and cursor — from the same server.
+
+<a href="docs/demo/browser-director-demo.mp4"><img src="docs/demo/browser-director-demo.gif" alt="Narrated demo of browser-director on example.com" width="560"></a>
+
+The clip above was recorded by browser-director on https://example.com and mixed with `render_demo`. The voice is espeak-ng, because no cloud speech key was set. [MP4](docs/demo/browser-director-demo.mp4).
 
 <!-- tool-count: 71 -->
 
-[![PyPI version](https://img.shields.io/pypi/v/browser-director.svg)](https://pypi.org/project/browser-director/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-
-The repository is still `abhinav-nigam/agent-browser` until the owner renames it. The installable name is `browser-director`.
-
-## Demo
-
-<!-- Replace this block with a recording that browser-director makes of itself:
-     open this README, spotlight the install command, zoom, narrate, render_demo. -->
-
-**Demo video:** not recorded yet. This is the slot for a tour the server produces of itself.
+The GitHub repository is still `abhinav-nigam/agent-browser`. The installable name is `browser-director`.
 
 ## Install
 
 ```bash
 pip install browser-director
 playwright install chromium
-# optional, for generate_voiceover and get_audio_duration
-pip install "browser-director[video]"
 ```
 
-`ffmpeg` is required for `render_demo` and for reading video duration. Voiceover providers need `OPENAI_API_KEY` or `ELEVENLABS_API_KEY`.
+`ffmpeg` is required for `render_demo`. `pip install "browser-director[video]"` adds the OpenAI and ElevenLabs clients used by `generate_voiceover`. The demo in this README does not use those clients.
 
-The old PyPI name `ai-agent-browser` is a shim that depends on this package and warns. The commands `agent-browser` and `agent-browser-mcp` still run, and they warn. New configs should use the names below.
+`uvx browser-director mcp` starts the server from PyPI without a separate install. That command was checked against 0.3.0: it speaks MCP over stdio and lists **71 tools**.
 
-## Quickstart
+## MCP config
 
-Add the server, then ask the agent to open a page and narrate a short tour. Pass `--allow-private` only when the target is localhost or another private address.
+Copy one of these. They all run `uvx browser-director mcp`. Add `--allow-private` to the args only when the agent should open localhost or another private address.
 
-### Claude Code
+### Claude Desktop
 
-```bash
-claude mcp add browser-director -- browser-director-mcp --allow-private
+`claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "browser-director": {
+      "command": "uvx",
+      "args": ["browser-director", "mcp"]
+    }
+  }
+}
 ```
 
 ### Cursor
@@ -50,105 +56,57 @@ claude mcp add browser-director -- browser-director-mcp --allow-private
 {
   "mcpServers": {
     "browser-director": {
-      "command": "browser-director-mcp",
-      "args": ["--allow-private"]
+      "command": "uvx",
+      "args": ["browser-director", "mcp"]
     }
   }
 }
 ```
 
-### Codex
-
-`~/.codex/config.toml`:
-
-```toml
-[mcp_servers.browser-director]
-command = "browser-director-mcp"
-args = ["--allow-private"]
-```
-
-### Gemini CLI
-
-`~/.gemini/settings.json`:
-
-```json
-{
-  "mcpServers": {
-    "browser-director": {
-      "command": "browser-director-mcp",
-      "args": ["--allow-private"]
-    }
-  }
-}
-```
-
-Claude Desktop and other MCP clients use the same command and args under `mcpServers`. Config layouts drift; if a client rejects this snippet, point it at `browser-director-mcp` over stdio.
-
-Streamable HTTP is available when a client cannot spawn a process:
+### Claude Code
 
 ```bash
-browser-director-mcp --transport streamable-http --host 127.0.0.1 --port 8000
+claude mcp add browser-director -- uvx browser-director mcp
 ```
 
-That listener has no authentication. Keep it on localhost.
+## Recipes
 
-A direct narrated pass, once the server is connected:
+Run these from a checkout after `pip install -e .` and `playwright install chromium`. Details are in [examples/README.md](examples/README.md).
 
-1. `goto` the page.
-2. `spotlight` the control you want the viewer to see, then `camera_zoom` it.
-3. `generate_voiceover` first, so the recording can be paced to the audio.
-4. `start_recording`, walk the page with `click` / `type`, then `stop_recording`.
-5. `render_demo` to mux the recording, voiceover, and optional music into an MP4.
+| Recipe | |
+| --- | --- |
+| [Scrape and summarise](examples/recipes/scrape_and_summarise.py) | Read example.com and print the title, first paragraph, and word count. |
+| [Form fill](examples/recipes/form_fill.py) | Fill the public httpbin form and check the echo. |
+| [Screenshot](examples/recipes/screenshot_page.py) | Save a viewport PNG of example.com. |
+| [Narrated demo](examples/recipes/record_narrated_demo.py) | Spotlight, zoom, cursor, offline voiceover, `render_demo`. |
 
-`get_agent_guide` returns selector syntax and the tool list from the server itself. [AGENT.md](AGENT.md) is the same material for humans.
+## Comparison
 
-## What it is, next to the neighbors
+Checked against the Playwright MCP README and the Vercel agent-browser README plus its video-recording notes, in November 2026. "Not documented" means I did not find it there. It is not a claim that the feature can never exist.
 
-| | browser-director | Playwright MCP | Vercel agent-browser | browser-use | Stagehand |
-| --- | --- | --- | --- | --- | --- |
-| General browser control (navigate, click, type, read) | Yes | Yes | Yes, as a CLI | Yes, inside its own agent loop | Yes, via act / extract / observe |
-| MCP server you add to an agent | Yes | Yes | Not this server. A separate, widely used CLI whose name collided with this project's old name | A library, not this kind of server | A library / SDK |
-| Direct a narrated demo from the same server (spotlight, camera, cursor, voiceover) | Yes | Basic video recording | No | No | No |
-| One call to mux the recording and the narration | `render_demo` | No | No | No | No |
-
-Smaller projects such as playwright-recast and demosmith-mcp produce narrated demos. They are not also a general browser-control server.
+| | browser-director | Playwright MCP | Vercel agent-browser |
+| --- | --- | --- | --- |
+| Drive a browser (open, click, type, read) | Yes | Yes. Tool list in its README. | Yes. Rust CLI; `snapshot` returns refs such as `@e1`. |
+| MCP server | Yes. `uvx browser-director mcp`. | Yes. | Yes. Docs say `agent-browser mcp`. |
+| Save a video of the session | `start_recording` / `stop_recording`. | `browser_start_video` / `browser_stop_video`. Also chapter cards and action callouts. | `record start` / `record stop` to webm or mp4. `--cursor` draws a pointer. |
+| Spotlight, camera zoom, and a voiceover on that same server | Yes. `spotlight`, `camera_zoom`, `generate_voiceover` or your own audio, then `render_demo`. | Not in the tool list I read. | Not in the recording docs I read. |
 
 ## Tools
 
-The server registers **71 tools**. The count in this file is checked against the registered tools in CI (`<!-- tool-count: 71 -->`).
+The server registers **71 tools**. CI checks this sentence against the registered list (`<!-- tool-count: 71 -->`).
 
-They cover navigation, interaction, waits, extraction, assertions, page state, and the cinematic tools: voiceover, recording, annotations, spotlight, camera, and `render_demo`. `evaluate` runs JavaScript in the page. Treat that as a separate, sharper risk; see below.
+They cover navigation, interaction, waits, extraction, assertions, and the demo tools: voiceover, recording, annotations, spotlight, camera, and `render_demo`. `evaluate` runs JavaScript in the page.
 
 ## Security
 
-Private-network access is off unless you pass `--allow-private`.
+Private-network access is off unless the server is started with `--allow-private`.
 
 - Schemes other than `http` and `https` are rejected, including `file`, `javascript`, and `data`.
-- Hostnames that resolve to loopback, link-local, or private ranges are rejected, including cloud metadata addresses such as `169.254.169.254`.
+- Hostnames that resolve to loopback, link-local, or private ranges are rejected, including `169.254.169.254`.
 - URLs with embedded usernames or passwords are rejected.
 - Screenshot and export paths have to stay inside the working directory.
-- Password fields are masked in `page_state`.
 
-`evaluate` is arbitrary JavaScript in the page's origin. An agent can read DOM state, call endpoints the page can call, and interact with a logged-in session. Private-IP blocking does not make that safe. Do not point the server at an account you would not hand to the agent.
-
-`--allow-private` is for a dev server you intend the agent to open. It is not a sandbox.
-
-`--transport streamable-http` does not authenticate clients. The default bind is `127.0.0.1`.
-
-## CLI
-
-```bash
-browser-director start http://localhost:8080
-browser-director cmd screenshot home
-browser-director stop
-browser-director mcp --allow-private
-```
-
-`browser-director mcp` is the same server as `browser-director-mcp`. Registry clients that launch the package with `uvx` use the `mcp` subcommand.
-
-## Compatibility shim
-
-`pip install ai-agent-browser` installs `browser-director` plus a deprecated `agent_browser` module that warns and re-exports it. Publish steps for both distributions are in `.github/workflows/publish.yml`.
+`evaluate` is arbitrary JavaScript in the page's origin. Private-IP blocking does not make that safe.
 
 ## License
 

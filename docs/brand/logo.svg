@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-label="browser-director">
+  <title>browser-director</title>
+  <rect width="640" height="160" fill="none"/>
+  <g transform="translate(8,16)">
+    <rect width="128" height="128" rx="28" fill="#0f172a"/>
+    <circle cx="64" cy="64" r="34" fill="none" stroke="#38bdf8" stroke-width="6"/>
+    <circle cx="64" cy="64" r="8" fill="#f8fafc"/>
+    <path d="M92 88 L118 104 L100 108 L96 126 Z" fill="#f8fafc"/>
+  </g>
+  <text x="160" y="78" fill="#0f172a" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="42" font-weight="650">browser-director</text>
+  <text x="160" y="114" fill="#475569" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="18">operate a site, then direct the demo</text>
+</svg>

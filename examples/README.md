@@ -1,40 +1,21 @@
 # Examples
 
-This directory contains example scripts showing how to use agent-browser.
+Small recipes you can run from the repository root after `pip install -e .` and `playwright install chromium`.
 
-## Examples
-
-### basic_test.py
-
-A simple example showing how to automate a login flow:
-
-```bash
-python basic_test.py
-```
-
-### ai_agent_integration.py
-
-Shows how an AI agent might use agent-browser in a loop:
-1. Take screenshot
-2. Analyze and decide action
-3. Execute action
-4. Repeat
+| Recipe | What it does |
+| --- | --- |
+| [scrape_and_summarise.py](recipes/scrape_and_summarise.py) | Open example.com and print the title, first paragraph, and word count. |
+| [form_fill.py](recipes/form_fill.py) | Fill the public httpbin form and check that the posted name and email come back. |
+| [screenshot_page.py](recipes/screenshot_page.py) | Save a viewport screenshot of example.com. |
+| [record_narrated_demo.py](recipes/record_narrated_demo.py) | Record example.com with spotlight, zoom, and cursor, then mux an offline espeak-ng voiceover with `render_demo`. This produced [the demo](../docs/demo/browser-director-demo.mp4). |
 
 ```bash
-python ai_agent_integration.py
+python examples/recipes/scrape_and_summarise.py
+python examples/recipes/form_fill.py
+python examples/recipes/screenshot_page.py
+python examples/recipes/record_narrated_demo.py --out docs/demo
 ```
 
-## Prerequisites
+`record_narrated_demo.py` needs `ffmpeg`, `ffprobe`, and `espeak-ng` on PATH. It does not call OpenAI or ElevenLabs.
 
-1. Install agent-browser:
-   ```bash
-   pip install agent-browser
-   playwright install chromium
-   ```
-
-2. Have a web application running (the examples assume `http://localhost:8080`)
-
-## Running Examples
-
-Each example starts its own browser session. Make sure no other agent-browser
-sessions are running with the same session ID.
+Older, longer walkthroughs are still in this folder: `basic_test.py`, `cinematic_demo.py`, and `cinematic_full_demo.py`.
